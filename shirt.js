@@ -160,11 +160,7 @@ const Shirt = (function () {
       s += `<path d="M162 27 C 180 42, 220 42, 238 27" fill="none" stroke="${stitch}" stroke-width="1.4" stroke-dasharray="4 3"/>`;
     }
 
-    // woven Jolly tag on the wearer's left sleeve
-    const tagX = front ? 334 : 66;
-    const tagRot = front ? 32 : -32;
-    s += `<g transform="translate(${tagX} 140) rotate(${tagRot})"><rect x="-14" y="-6" width="28" height="12" fill="#E4032B"/>` +
-      `<text x="0" y="3.4" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="800" font-size="8" fill="#FDF3E7">jolly</text></g>`;
+    // (no sleeve tag: the shirts are shown plain)
 
     // the print or embroidery for this side
     const deco = front ? o.front : o.back;
