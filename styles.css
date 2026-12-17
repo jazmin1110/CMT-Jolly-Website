@@ -720,3 +720,8 @@ main > section.why > * { margin: 0; max-width: none; }
 .spot-handle { cursor: nwse-resize; touch-action: none; }
 .spot-handle[data-corner="ne"], .spot-handle[data-corner="sw"] { cursor: nesw-resize; }
 .shirt-drop.resizing, .shirt-drop.resizing .print.drag { cursor: nwse-resize; }
+
+/* "Lock ratio" switch next to the Size slider (own spots only) */
+.art-tools .art-lock { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: .8125rem; white-space: nowrap; cursor: pointer; }
+.art-lock input { accent-color: var(--blue); width: 16px; height: 16px; margin: 0; }
+.art-tools .art-lock[hidden] { display: none; }

@@ -142,7 +142,7 @@
     : list.map(d => printText(d, long, side, prod)).join(long ? '; ' : ' + '));
   const decoDraw = list => (list || []).map(d => ({ method: d.method.id, place: d.place.id, spot: d.spot || null, art: d.art || null }));
   const sideKey = list => (!list || !list.length ? 'plain' : list.map(d => d.key +
-    (d.spot ? `~${d.spot.cx.toFixed(0)},${d.spot.cy.toFixed(0)},${d.spot.w.toFixed(0)}` : '') +
+    (d.spot ? `~${d.spot.cx.toFixed(0)},${d.spot.cy.toFixed(0)},${d.spot.w.toFixed(0)}` + (d.spot.h ? `x${d.spot.h.toFixed(0)}` : '') : '') +
     (d.art ? `#${d.art.id}@${d.art.scale.toFixed(2)},${d.art.dx.toFixed(2)},${d.art.dy.toFixed(2)}` : '')).join('+'));
   // Each item keeps its own copy of the prints (artwork position, spots)
   const clonePrints = list => (list ? list.map(d => Object.assign({}, d, {
@@ -351,6 +351,8 @@
   const STORE = 'jolly-order-v1';
   let saveTimer = 0;
   function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); }
+  // Leaving or reloading the page right after a change: save it straight away
+  window.addEventListener('pagehide', () => { if (saveTimer) { clearTimeout(saveTimer); saveNow(); } });
   function saveNow() {
     const arts = {};
     const deco = list => {
@@ -389,7 +391,7 @@
         const opt = optionsFor(side).find(o => o.key === d.key);
         if (!opt || opt.key === 'plain') return null;
         const p = { key: opt.key, method: opt.method, place: opt.place, art: d.art ? art(d.art) : null };
-        if (isCustom(opt)) p.spot = Shirt.clampSpot(d.spot && isFinite(d.spot.cx) ? { cx: +d.spot.cx, cy: +d.spot.cy, w: +d.spot.w || 60 } : freeSpot());
+        if (isCustom(opt)) p.spot = Shirt.clampSpot(d.spot && isFinite(d.spot.cx) ? Object.assign({ cx: +d.spot.cx, cy: +d.spot.cy, w: +d.spot.w || 60 }, +d.spot.h > 0 ? { h: +d.spot.h } : {}) : freeSpot());
         return p;
       }).filter(Boolean).slice(0, MAX_PRINTS);
     };
@@ -1080,9 +1082,12 @@
     $('#art-tools').hidden = !sized;
     $('#art-remove').hidden = !art;
     if (sized) $('#art-size').value = Math.round(isCustom(d) ? d.spot.w / SPOT_UNITS : art.scale * 100);
+    // "Lock ratio" only matters for an own spot (corners can then stretch it)
+    $('#art-lock-wrap').hidden = !(d && isCustom(d));
+    if (d && isCustom(d)) $('#art-lock').checked = !d.spot.h;
     const step = side === 'front' ? 'Front' : 'Back';
     $('#art-hint').textContent = !d ? 'PNG with a clear background works best. Your file stays on your device.'
-      : isCustom(d) ? `Drag the dashed box to put it anywhere, sleeves included. Drag a corner to resize it. ${d.method.name}: change the method at the ${step} step.`
+      : isCustom(d) ? `Drag the dashed box to put it anywhere, sleeves included. Drag a corner to resize it (untick Lock ratio to stretch it). ${d.method.name}: change the method at the ${step} step.`
       : art ? `Drag it on the shirt to move it. ${d.method.name}, ${d.place.name.toLowerCase()}: change the method or spot at the ${step} step.`
       : 'PNG with a clear background works best. Your file stays on your device.';
     renderMeasure();
@@ -1109,12 +1114,25 @@
       const d = activePrint(visibleSide());
       if (!d) return;
       const v = Number(e.target.value);
-      if (isCustom(d)) { d.spot.w = v * SPOT_UNITS; drawFaces(); }
+      if (isCustom(d)) {
+        const w = v * SPOT_UNITS;
+        if (d.spot.h) d.spot.h *= w / d.spot.w;   // unlocked: keep its current shape
+        d.spot.w = w; drawFaces();
+      }
       else if (d.art) { d.art.scale = v / 100; moveArtElement(visibleSide()); }
       renderMeasure();
     });
     $('#art-size').addEventListener('change', () => { renderShirt(false); renderSlip(); renderOptions(); });
     $('#art-remove').addEventListener('click', () => setArt(visibleSide(), null));
+    // Lock ratio on: the spot goes back to the design's own shape and corners
+    // keep that shape. Off: corners stretch the width and height separately.
+    $('#art-lock').addEventListener('change', e => {
+      const d = activePrint(visibleSide());
+      if (!d || !isCustom(d)) return;
+      if (e.target.checked) delete d.spot.h;
+      else d.spot.h = Shirt.spotBox(d.spot, d.art).h;
+      afterPrintChange(visibleSide(), false);
+    });
     $('#mockup-btn').addEventListener('click', downloadMockup);
 
     // Tap a print on the shirt to pick it; drag a custom spot anywhere, or
@@ -1139,7 +1157,7 @@
         const sx = c.includes('e') ? 1 : -1, sy = c.includes('s') ? 1 : -1;
         moving = {
           d, g, i, side, x: e.clientX, y: e.clientY, unit, resize: true, sx, sy,
-          w0: b.w, h0: b.h, ratio: b.w / b.h,
+          w0: b.w, h0: b.h, hPrev: b.h, ratio: b.w / b.h,
           ax: sx > 0 ? b.x : b.x + b.w,   // the anchored (opposite) corner
           ay: sy > 0 ? b.y : b.y + b.h,
         };
@@ -1167,11 +1185,21 @@
       const ux = (e.clientX - m.x) / m.unit, uy = (e.clientY - m.y) / m.unit;
       if (m.resize) {
         // the new width: whichever way the corner was pulled further
-        let w = Math.max(m.w0 + m.sx * ux, (m.h0 + m.sy * uy) * m.ratio);
-        w = Math.max(15 * SPOT_UNITS, Math.min(100 * SPOT_UNITS, w));
-        const h = w / m.ratio;
+        const minW = 15 * SPOT_UNITS, maxW = 100 * SPOT_UNITS;
+        let w, h;
+        if (m.d.spot.h) {
+          // "Lock ratio" off: width and height follow the corner separately
+          w = Math.max(minW, Math.min(maxW, m.w0 + m.sx * ux));
+          h = Math.max(12, Math.min(200, m.h0 + m.sy * uy));
+          m.d.spot.h = h;
+        } else {
+          // locked: whichever way the corner was pulled further, same shape
+          w = Math.max(minW, Math.min(maxW, Math.max(m.w0 + m.sx * ux, (m.h0 + m.sy * uy) * m.ratio)));
+          h = w / m.ratio;
+        }
         const cx = m.ax + m.sx * w / 2, cy = m.ay + m.sy * h / 2;
-        if (!Shirt.onShirt(cx, cy)) return;   // the middle must stay on the shirt
+        if (!Shirt.onShirt(cx, cy)) { if (m.d.spot.h) m.d.spot.h = m.hPrev; return; }   // the middle must stay on the shirt
+        m.hPrev = h;
         m.d.spot.w = w; m.d.spot.cx = cx; m.d.spot.cy = cy;
         drawFaces();
         $('#art-size').value = Math.round(w / SPOT_UNITS);
@@ -1305,7 +1333,7 @@
   function mockupLink(product, color, front, back) {
     const side = list => (list || []).map(d => [
       d.key,
-      d.spot ? [Math.round(d.spot.cx), Math.round(d.spot.cy), Math.round(d.spot.w)] : 0,
+      d.spot ? [Math.round(d.spot.cx), Math.round(d.spot.cy), Math.round(d.spot.w)].concat(d.spot.h ? [Math.round(d.spot.h)] : []) : 0,
       d.art ? [r2(d.art.w / d.art.h), r2(d.art.scale), r2(d.art.dx), r2(d.art.dy), String(d.art.name).slice(0, 40)] : 0,
     ]);
     const code = b64(JSON.stringify({ p: product.id, c: color.name, f: side(front), b: side(back) }));
@@ -1332,7 +1360,7 @@
         const ratio = Math.max(0.1, Math.min(10, +x[2][0] || 1));
         p.art = { id: -1, name: String(x[2][4] || 'design'), href: DESIGN_BOX, data: DESIGN_BOX, w: ratio * 100, h: 100, scale: +x[2][1] || 1, dx: +x[2][2] || 0, dy: +x[2][3] || 0 };
       }
-      if (isCustom(opt)) p.spot = Shirt.clampSpot(Array.isArray(x[1]) ? { cx: +x[1][0], cy: +x[1][1], w: +x[1][2] || 60 } : freeSpot());
+      if (isCustom(opt)) p.spot = Shirt.clampSpot(Array.isArray(x[1]) ? Object.assign({ cx: +x[1][0], cy: +x[1][1], w: +x[1][2] || 60 }, +x[1][3] > 0 ? { h: +x[1][3] } : {}) : freeSpot());
       return p;
     }).filter(Boolean);
     return { product, color, front: side(m.f, 'front'), back: side(m.b, 'back') };
