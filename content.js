@@ -65,6 +65,10 @@ const SITE_CONTENT = {
       shortName: "Round neck tee",
       line: "Classics",
       shape: "tee",          // the drawing to use: "tee" or "polo"
+      // Real photos of the blank shirt in every colour (front_<colour>.webp and
+      // back_<colour>.webp, colour names written like "turtle-dove"). Leave ""
+      // to use the drawing instead.
+      photos: "assets/tee",
       gsm: 195,
       fabric: "100% premium compact siro cotton, single jersey, seamless tubular body",
       features: [

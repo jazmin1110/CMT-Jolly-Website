@@ -34,30 +34,122 @@
     return C.colors.filter(c => p.colors.includes(c.name));
   }
   const isWhite = c => c && c.name.toLowerCase() === 'white';
+  // How to draw a shirt: the real photo for this colour when the product has
+  // photos (content.js "photos"), otherwise the drawing in that colour
+  const slug = name => name.toLowerCase().trim().replace(/\s+/g, '-');
+  function look(p, color, side) {
+    const o = { shape: p.shape, color: color.hex, side: side || 'front' };
+    if (p.photos) {
+      o.photo = `${p.photos}/${o.side}_${slug(color.name)}.webp`;
+      o.shade = `${p.photos}/shade_${o.side}.webp`;
+    }
+    return o;
+  }
   const unitPrice = (size, color) => (isWhite(color) ? size.white : size.colored);
   const lowest = p => Math.min.apply(null, p.sizes.map(s => s.white));
 
-  // A decoration choice for one side: { key, method, place } or the plain one
+  // A side holds a LIST of prints (empty list = plain). Each print is
+  //   { key: 'dtf:chest', method, place, art?, spot? }
+  // place is a preset zone from content.js, or CUSTOM: a spot the customer
+  // drags anywhere on the shirt (spot = { cx, cy, w } in shirt units).
   const PLAIN = { key: 'plain' };
+  const CUSTOM = { id: 'custom', name: 'Your own spot' };
+  const MAX_PRINTS = 4;   // most prints allowed on one side
   function decoOptions(side) {
     const list = [PLAIN];
-    places[side].forEach(pl => methods.forEach(m => {
+    places[side].concat([CUSTOM]).forEach(pl => methods.forEach(m => {
       list.push({ key: m.id + ':' + pl.id, method: m, place: pl });
     }));
     return list;
   }
   const FRONT_OPTIONS = decoOptions('front');
   const BACK_OPTIONS = decoOptions('back');
-  // Short form for the slip and stage; the long form names the file
-  const decoText = (d, long) => (!d || d.key === 'plain' ? 'Plain'
-    : `${d.method.name}, ${d.place.name.toLowerCase()}${d.art ? (long ? ` (your design: ${d.art.name})` : ' + your design') : ''}`);
-  const decoDraw = d => (!d || d.key === 'plain' ? null : { method: d.method.id, place: d.place.id, art: d.art || null });
-  const sideKey = d => (d ? d.key + (d.art ? `#${d.art.id}@${d.art.scale.toFixed(2)},${d.art.dx.toFixed(2)},${d.art.dy.toFixed(2)}` : '') : 'plain');
-  // Each item keeps its own copy of the artwork position
-  const cloneDeco = d => (d && d.art ? Object.assign({}, d, { art: Object.assign({}, d.art) }) : d);
+  const optionsFor = side => (side === 'front' ? FRONT_OPTIONS : BACK_OPTIONS);
+  const isCustom = d => d && d.place && d.place.id === 'custom';
+
+  // Where a new custom spot starts: free places on the shirt, in order
+  const SPOT_STARTS = [
+    { cx: 200, cy: 300 }, { cx: 150, cy: 150 }, { cx: 250, cy: 150 },
+    { cx: 200, cy: 360 }, { cx: 70, cy: 120 }, { cx: 330, cy: 120 },
+  ];
+  function freeSpot(list) {
+    const taken = (list || []).filter(isCustom).map(d => d.spot);
+    const at = SPOT_STARTS.find(p => taken.every(t => Math.hypot(t.cx - p.cx, t.cy - p.cy) > 40)) || SPOT_STARTS[0];
+    return { cx: at.cx, cy: at.cy, w: 60 };
+  }
+
+  // A print made from an option, keeping the artwork (and spot) of the
+  // print it replaces. A preset zone turned custom starts where it was.
+  function makePrint(opt, prev, list) {
+    const p = { key: opt.key, method: opt.method, place: opt.place, art: prev && prev.art ? prev.art : null };
+    if (isCustom(opt)) {
+      if (prev && prev.spot) p.spot = Object.assign({}, prev.spot);
+      else if (prev && Shirt.zones[prev.place.id]) {
+        const z = Shirt.zones[prev.place.id];
+        p.spot = { cx: z.x + z.w / 2, cy: z.y + z.h / 2, w: Math.min(z.w * 0.8, 110) };
+      } else p.spot = freeSpot(list);
+    }
+    return p;
+  }
+
+  // ---- Measurements (approximate, on a size M) ------------------------------
+  // Across: the shirt body is 200 units wide on the drawing and 225 on the
+  // photos, for the M width. Down: 376 units from the shoulder top (HPS, the
+  // highest point of the shoulder by the collar, where factories measure
+  // from) at y 28 to the hem, for the M length.
+  const HPS_Y = 28, CENTRE_X = 200;
+  const sizeM = prod => { const p = prod || products[0]; return p.sizes.find(z => z.size === 'M') || p.sizes[0]; };
+  const perUnit = prod => sizeM(prod).width / ((prod || products[0]).photos ? 225 : 200);
+  const perUnitDown = prod => sizeM(prod).length / 376;
+  // The box the ink fills: a custom spot, the customer's picture inside a
+  // preset zone, or the whole preset zone (the most it can be)
+  function inkBox(d) {
+    if (isCustom(d)) return Shirt.spotBox(d.spot, d.art);
+    const z = Shirt.zones[d.place.id];
+    return d.art ? Shirt.artBox(z, d.art) : z;
+  }
+  function measure(d, side, prod) {
+    const b = inkBox(d), k = perUnit(prod);
+    const cx = b.x + b.w / 2;
+    const wearerLeft = side === 'back' ? cx < CENTRE_X : cx > CENTRE_X; // front: wearer's left is on the viewer's right
+    return {
+      w: b.w * k, h: b.h * k,
+      top: Math.max(0, (b.y - HPS_Y) * perUnitDown(prod)),
+      off: Math.abs(cx - CENTRE_X) * k,
+      side: wearerLeft ? "wearer's left" : "wearer's right",
+      sleeve: cx < 100 || cx > 300,
+      upTo: !isCustom(d) && !d.art,   // a preset zone with no picture yet: the print area
+    };
+  }
+  const in1 = n => n.toFixed(1);
+  const cm1 = n => (n * 2.54).toFixed(1);
+  const ratioText = m => (m.w / m.h >= 1 ? `${(m.w / m.h).toFixed(2)} : 1` : `1 : ${(m.h / m.w).toFixed(2)}`);
+  // Where it sits, in words: "top 3.5 in below HPS, centred" / "on the wearer's left sleeve"
+  function whereText(m) {
+    if (m.sleeve) return `on the ${m.side} sleeve`;
+    return `top ${in1(m.top)} in below HPS, ` + (m.off < 0.4 ? 'centred' : `centre ${in1(m.off)} in to the ${m.side}`);
+  }
+  // For the email and mockup legend: size, ratio and position
+  function spotText(d, side, prod) {
+    const m = measure(d, side, prod);
+    return `${isCustom(d) ? 'own spot, ' : ''}${m.upTo ? 'print area up to ' : ''}${in1(m.w)} × ${in1(m.h)} in (${cm1(m.w)} × ${cm1(m.h)} cm), ${whereText(m)}`;
+  }
+  const printText = (d, long, side, prod) =>
+    `${d.method.name}, ${isCustom(d) ? (long ? spotText(d, side, prod) : 'own spot') : d.place.name.toLowerCase() + (long ? ', ' + spotText(d, side, prod) : '')}` +
+    `${d.art ? (long ? ` (your design: ${d.art.name})` : ' + your design') : ''}`;
+  // Short form for the slip and stage; the long form names the file and spot
+  const decoText = (list, long, side, prod) => (!list || !list.length ? 'Plain'
+    : list.map(d => printText(d, long, side, prod)).join(long ? '; ' : ' + '));
+  const decoDraw = list => (list || []).map(d => ({ method: d.method.id, place: d.place.id, spot: d.spot || null, art: d.art || null }));
+  const sideKey = list => (!list || !list.length ? 'plain' : list.map(d => d.key +
+    (d.spot ? `~${d.spot.cx.toFixed(0)},${d.spot.cy.toFixed(0)},${d.spot.w.toFixed(0)}` : '') +
+    (d.art ? `#${d.art.id}@${d.art.scale.toFixed(2)},${d.art.dx.toFixed(2)},${d.art.dy.toFixed(2)}` : '')).join('+'));
+  // Each item keeps its own copy of the prints (artwork position, spots)
+  const clonePrints = list => (list ? list.map(d => Object.assign({}, d, {
+    art: d.art ? Object.assign({}, d.art) : null,
+    spot: d.spot ? Object.assign({}, d.spot) : undefined,
+  })) : list);
   const designKey = it => sideKey(it.front) + '|' + sideKey(it.back);
-  // An option with the customer's artwork carried over (plain drops it)
-  const withArt = (d, art) => (!d || d.key === 'plain' || !art ? d : Object.assign({}, d, { art }));
   // "tee" / "tees", "polo" / "polos"
   const shirtNoun = (p, n) => { const w = (p.shortName || p.name).split(' ').pop().toLowerCase(); return n === 1 ? w : w + 's'; };
 
@@ -93,8 +185,8 @@
   // ---------------------------------------------------------------------------
   const blankDraft = keep => ({
     product: null, color: null,
-    front: keep ? cloneDeco(keep.front) : null,
-    back: keep ? cloneDeco(keep.back) : null,
+    front: keep ? clonePrints(keep.front) : null,
+    back: keep ? clonePrints(keep.back) : null,
     sizes: {},
   });
   let draft = blankDraft();
@@ -104,6 +196,11 @@
   let flipped = false;
   let notice = '';
   let editingId = null;   // the order item being changed, if any
+  // Which print on each side is being changed (front and back lists)
+  const active = { front: 0, back: 0 };
+  const resetActive = () => { active.front = 0; active.back = 0; };
+  const activeIndex = side => Math.max(0, Math.min(active[side], (draft[side] || []).length - 1));
+  const activePrint = side => (draft[side] && draft[side].length ? draft[side][activeIndex(side)] : null);
 
   const draftProduct = () => draft.product || products[0];
   const draftColor = () => draft.color || colorsFor(draftProduct())[0];
@@ -111,7 +208,7 @@
   const retailOf = it => it.product.sizes.reduce((sum, s) => sum + (it.sizes[s.size] || 0) * unitPrice(s, it.color), 0);
   const draftItem = () => ({
     id: editingId || 'draft', product: draftProduct(), color: draftColor(),
-    front: draft.front || PLAIN, back: draft.back || PLAIN, sizes: draft.sizes,
+    front: draft.front || [], back: draft.back || [], sizes: draft.sizes,
   });
   // What the totals count: the order, plus the item being built (or the
   // changes to the item being edited) once it has sizes
@@ -136,7 +233,7 @@
       hint: 'Both are 100% cotton. Prices are per piece.',
       items: () => products.map((p, i) => ({
         value: p,
-        plate: Shirt.draw({ shape: p.shape, color: (colorsFor(p).includes(draftColor()) ? draftColor() : colorsFor(p)[0]).hex, front: decoDraw(draft.front) }),
+        plate: Shirt.draw(Object.assign(look(p, colorsFor(p).includes(draftColor()) ? draftColor() : colorsFor(p)[0]), { front: decoDraw(draft.front) })),
         name: p.shortName || p.name,
         price: 'from ' + peso(lowest(p)),
       })),
@@ -148,7 +245,7 @@
       hint: 'Coloured shirts cost a little more than white.',
       items: () => colorsFor(draftProduct()).map(c => ({
         value: c,
-        plate: Shirt.draw({ shape: draftProduct().shape, color: c.hex, front: decoDraw(draft.front) }),
+        plate: Shirt.draw(Object.assign(look(draftProduct(), c), { front: decoDraw(draft.front) })),
         name: c.name,
         price: '',
       })),
@@ -157,27 +254,15 @@
       key: 'front',
       label: 'Front',
       question: 'What goes on the front?',
-      hint: 'DTF, DTG or embroidery, on the left chest or the full front.',
-      items: () => FRONT_OPTIONS.map(d => ({
-        value: d,
-        plate: Shirt.draw({ shape: draftProduct().shape, color: draftColor().hex, side: 'front', front: decoDraw(withArt(d, draft.front && draft.front.art)) }),
-        group: d.key === 'plain' ? 'No print' : d.place.name,
-        name: d.key === 'plain' ? 'Plain front' : d.method.name,
-        price: '',
-      })),
+      hint: 'DTF, DTG or embroidery: on the left chest, the full front, or your own spot that you drag anywhere. You can add more than one print.',
+      items: () => sideItems('front'),
     },
     {
       key: 'back',
       label: 'Back',
       question: 'And on the back?',
-      hint: 'Mix it up: the back can use a different method from the front.',
-      items: () => BACK_OPTIONS.map(d => ({
-        value: d,
-        plate: Shirt.draw({ shape: draftProduct().shape, color: draftColor().hex, side: 'back', back: decoDraw(withArt(d, draft.back && draft.back.art)) }),
-        group: d.key === 'plain' ? 'No print' : d.place.name,
-        name: d.key === 'plain' ? 'Plain back' : d.method.name,
-        price: '',
-      })),
+      hint: 'Mix it up: the back can use different methods from the front, and more than one print.',
+      items: () => sideItems('back'),
     },
     {
       key: 'sizes',
@@ -188,14 +273,39 @@
     },
   ];
 
+  // The option cards for the Front / Back step. Each card shows the side
+  // with the print being changed swapped for that option.
+  function sideItems(side) {
+    const list = draft[side] || [];
+    const i = activeIndex(side);
+    const label = side === 'front' ? 'front' : 'back';
+    return optionsFor(side).map(d => {
+      const preview = d.key === 'plain' ? [] : list.slice();
+      if (d.key !== 'plain') preview[list.length ? i : 0] = makePrint(d, list[i], list);
+      return {
+        value: d,
+        plate: Shirt.draw(Object.assign(look(draftProduct(), draftColor(), side), { [side]: decoDraw(preview) })),
+        group: d.key === 'plain' ? 'No print' : isCustom(d) ? 'Your own spot (drag it anywhere)' : d.place.name,
+        name: d.key === 'plain' ? (list.length > 1 ? `Plain ${label} (removes all)` : `Plain ${label}`) : d.method.name,
+        price: '',
+      };
+    });
+  }
+
   function isChosen(key) {
     if (key === 'sizes') return piecesOf(draft) > 0;
     return draft[key] != null;
   }
-  function sameValue(key, a, b) {
-    if (!a || !b) return false;
-    if (key === 'front' || key === 'back') return a.key === b.key;
-    return a === b;
+  // Is this option the one picked? (Front / Back: the print being changed)
+  function isSelected(key, value) {
+    if (key === 'front' || key === 'back') {
+      const list = draft[key];
+      if (!list) return false;
+      if (value.key === 'plain') return list.length === 0;
+      const p = activePrint(key);
+      return !!p && p.key === value.key;
+    }
+    return draft[key] != null && draft[key] === value;
   }
 
   // ---------------------------------------------------------------------------
@@ -203,6 +313,7 @@
   // ---------------------------------------------------------------------------
   const el = {
     options: $('#options'),
+    prints: $('#print-list'),
     sizeSheet: $('#size-sheet'),
     steps: $('#steps'),
     question: $('#step-question'),
@@ -242,11 +353,12 @@
   function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); }
   function saveNow() {
     const arts = {};
-    const deco = d => {
-      if (!d) return null;
-      if (d.key === 'plain') return { key: 'plain' };
-      if (d.art) arts[d.art.id] = { name: d.art.name, data: d.art.data, w: d.art.w, h: d.art.h };
-      return { key: d.key, art: d.art ? { id: d.art.id, scale: d.art.scale, dx: d.art.dx, dy: d.art.dy } : null };
+    const deco = list => {
+      if (!list) return null;
+      return list.map(d => {
+        if (d.art) arts[d.art.id] = { name: d.art.name, data: d.art.data, w: d.art.w, h: d.art.h };
+        return { key: d.key, spot: d.spot || null, art: d.art ? { id: d.art.id, scale: d.art.scale, dx: d.art.dx, dy: d.art.dy } : null };
+      });
     };
     const ser = x => ({ id: x.id, product: x.product ? x.product.id : null, color: x.color ? x.color.name : null, front: deco(x.front), back: deco(x.back), sizes: x.sizes });
     const state = { order: order.map(ser), draft: ser(draft), editingId, nextId };
@@ -269,11 +381,17 @@
       artId = Math.max(artId, a.id + 1);
       return { id: a.id, name: src.name, data: src.data, href: hrefs[a.id], w: src.w, h: src.h, scale: a.scale, dx: a.dx, dy: a.dy };
     };
-    const deco = (d, side) => {
-      const opt = d && (side === 'front' ? FRONT_OPTIONS : BACK_OPTIONS).find(o => o.key === d.key);
-      if (!opt) return null;
-      const a = d.art ? art(d.art) : null;
-      return a ? withArt(opt, a) : opt;
+    // A side was saved as a list of prints (older saves: one print or plain)
+    const deco = (saved, side) => {
+      if (!saved) return null;
+      const list = Array.isArray(saved) ? saved : saved.key === 'plain' ? [] : [saved];
+      return list.map(d => {
+        const opt = optionsFor(side).find(o => o.key === d.key);
+        if (!opt || opt.key === 'plain') return null;
+        const p = { key: opt.key, method: opt.method, place: opt.place, art: d.art ? art(d.art) : null };
+        if (isCustom(opt)) p.spot = Shirt.clampSpot(d.spot && isFinite(d.spot.cx) ? { cx: +d.spot.cx, cy: +d.spot.cy, w: +d.spot.w || 60 } : freeSpot());
+        return p;
+      }).filter(Boolean).slice(0, MAX_PRINTS);
     };
     const item = x => {
       const product = products.find(p => p.id === x.product) || null;
@@ -288,7 +406,7 @@
     // Skip anything the price list no longer has
     s.order.map(item)
       .filter(it => it.product && it.color && colorsFor(it.product).includes(it.color) && piecesOf(it) > 0)
-      .forEach(it => { it.front = it.front || PLAIN; it.back = it.back || PLAIN; order.push(it); });
+      .forEach(it => { it.front = it.front || []; it.back = it.back || []; order.push(it); });
     nextId = Math.max(Number(s.nextId) || 1, ...order.map(o => o.id + 1), 1);
     if (s.draft) { draft = Object.assign(blankDraft(), item(s.draft)); delete draft.id; }
     editingId = order.some(o => o.id === s.editingId) ? s.editingId : null;
@@ -307,8 +425,9 @@
     const step = STEPS[stepIndex];
     el.options.hidden = !!step.sheet;
     el.sizeSheet.hidden = !step.sheet;
-    if (step.sheet) { items = []; el.options.innerHTML = ''; renderSizeSheet(); return; }
+    if (step.sheet) { items = []; el.options.innerHTML = ''; el.prints.hidden = true; renderSizeSheet(); return; }
     items = step.items();
+    renderPrintList();
     el.options.className = 'options options-' + step.key;
     el.options.innerHTML = '';
     let group = null;
@@ -325,7 +444,7 @@
       b.className = 'opt';
       b.setAttribute('role', 'option');
       b.style.setProperty('--i', i);
-      b.setAttribute('aria-selected', sameValue(step.key, draft[step.key], it.value) ? 'true' : 'false');
+      b.setAttribute('aria-selected', isSelected(step.key, it.value) ? 'true' : 'false');
       b.innerHTML =
         `<span class="opt-pic">${it.plate}</span>` +
         `<span class="opt-text"><span class="opt-name">${esc(it.name)}</span>` +
@@ -334,6 +453,66 @@
       b.addEventListener('pointerdown', e => onOptPointerDown(e, b, it));
       el.options.appendChild(b);
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // The prints on this side (Front / Back steps): pick which one to change,
+  // remove one, or add another (up to MAX_PRINTS per side)
+  // ---------------------------------------------------------------------------
+  function renderPrintList() {
+    const side = STEPS[stepIndex].key;
+    const box = el.prints;
+    if (side !== 'front' && side !== 'back') { box.hidden = true; box.innerHTML = ''; return; }
+    const list = draft[side] || [];
+    const i = activeIndex(side);
+    box.hidden = list.length === 0;
+    if (!list.length) { box.innerHTML = ''; return; }
+    const prod = draftProduct();
+    box.innerHTML =
+      `<p class="prints-label">${list.length === 1 ? 'Print on the ' + side : list.length + ' prints on the ' + side}</p>` +
+      `<ol class="print-chips">` + list.map((d, n) =>
+        `<li class="${n === i ? 'on' : ''}"><button type="button" class="chip" data-pick="${n}" aria-pressed="${n === i}">` +
+        `<span class="chip-n">${n + 1}</span>${esc(printText(d, false, side, prod))}</button>` +
+        `<button type="button" class="chip-x" data-drop="${n}" aria-label="Remove print ${n + 1}">×</button></li>`
+      ).join('') + `</ol>` +
+      (list.length < MAX_PRINTS ? `<button type="button" class="add-print" data-add>+ Add another print</button>` : '') +
+      `<p class="prints-hint">${list.length > 1 ? `Changing print ${i + 1}: pick its method and spot below.` : 'Pick a method and spot below.'}` +
+      `${isCustom(list[i]) ? ' Drag the dashed box on the shirt to move it.' : ''}</p>`;
+    box.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => pickPrint(side, Number(b.dataset.pick))));
+    box.querySelectorAll('[data-drop]').forEach(b => b.addEventListener('click', () => dropPrint(side, Number(b.dataset.drop))));
+    const add = box.querySelector('[data-add]');
+    if (add) add.addEventListener('click', () => addPrint(side));
+  }
+
+  function afterPrintChange(side, pop) {
+    flipped = side === 'back';
+    renderShirt(pop);
+    renderSlip(side);
+    renderStepCard();
+    if (STEPS[stepIndex].key === side) renderOptions();
+  }
+  function pickPrint(side, n) {
+    active[side] = n;
+    afterPrintChange(side, false);
+  }
+  function dropPrint(side, n) {
+    const list = (draft[side] || []).slice();
+    list.splice(n, 1);
+    draft[side] = list;
+    if (active[side] >= n && active[side] > 0) active[side]--;
+    afterPrintChange(side, true);
+  }
+  // A new print starts as the same method in a free custom spot
+  function addPrint(side) {
+    const list = (draft[side] || []).slice();
+    if (list.length >= MAX_PRINTS) return;
+    const cur = activePrint(side);
+    const opt = optionsFor(side).find(o => o.key === (cur ? cur.method.id : 'dtf') + ':custom');
+    list.push(makePrint(opt, null, list));
+    draft[side] = list;
+    active[side] = list.length - 1;
+    notice = '';
+    afterPrintChange(side, true);
   }
 
   // ---------------------------------------------------------------------------
@@ -394,8 +573,10 @@
     if (key === 'product') return draft.product ? (draft.product.shortName || draft.product.name) : '';
     if (key === 'color') return draft.color ? draft.color.name : '';
     if (key === 'front' || key === 'back') {
-      const d = draft[key];
-      return d ? (d.key === 'plain' ? 'Plain' : d.method.name) : '';
+      const list = draft[key];
+      if (!list) return '';
+      if (!list.length) return 'Plain';
+      return list.length === 1 ? list[0].method.name : list.length + ' prints';
     }
     const n = piecesOf(draft);
     return n ? pcs(n) + ' pcs' : '';
@@ -511,10 +692,20 @@
   function choose(value, at) {
     if (at != null && at !== stepIndex) return;
     const step = STEPS[stepIndex];
-    if ((step.key === 'front' || step.key === 'back') && draft[step.key] && draft[step.key].art) {
-      value = withArt(value, draft[step.key].art);
+    if (step.key === 'front' || step.key === 'back') {
+      // Plain clears the side; anything else replaces the print being changed
+      const side = step.key;
+      if (value.key === 'plain') { draft[side] = []; active[side] = 0; }
+      else {
+        const list = (draft[side] || []).slice();
+        const i = list.length ? activeIndex(side) : 0;
+        list[i] = makePrint(value, list[i], list);
+        draft[side] = list;
+        active[side] = i;
+      }
+    } else {
+      draft[step.key] = value;
     }
-    draft[step.key] = value;
     notice = '';
 
     if (step.key === 'product') fitDraftToProduct();
@@ -525,8 +716,9 @@
     renderSlip(step.key);
     renderStepCard();
     // A new shirt changes the colours on offer; otherwise just move the tick
-    if (step.key === 'product') renderOptions();
-    else el.options.querySelectorAll('.opt').forEach((o, i) => o.setAttribute('aria-selected', sameValue(step.key, items[i].value, value) ? 'true' : 'false'));
+    // (Front / Back: redraw too, the other cards preview the new print)
+    if (step.key === 'product' || step.key === 'front' || step.key === 'back') renderOptions();
+    else el.options.querySelectorAll('.opt').forEach((o, i) => o.setAttribute('aria-selected', isSelected(step.key, items[i].value) ? 'true' : 'false'));
   }
 
   // ---------------------------------------------------------------------------
@@ -539,8 +731,8 @@
       id: editing || nextId++,
       product: draftProduct(),
       color: draftColor(),
-      front: cloneDeco(draft.front || PLAIN),
-      back: cloneDeco(draft.back || PLAIN),
+      front: clonePrints(draft.front || []),
+      back: clonePrints(draft.back || []),
       sizes: Object.assign({}, draft.sizes),
     };
     // An edited item keeps its place on the slip
@@ -549,6 +741,7 @@
     editingId = null;
     // The next item keeps the same prints, so a second shirt style is quick
     draft = blankDraft(item);
+    resetActive();
     notice = (editing ? 'Saved your changes.' : 'Added.') +
       ` The next shirt keeps the same prints (front: ${decoText(item.front)}; back: ${decoText(item.back)}). Change them at the Front and Back steps.`;
     flipped = false;
@@ -568,7 +761,8 @@
     // Do not lose an item that was being built: it goes on the order first
     if (editingId == null && piecesOf(draft)) addToOrder();
     editingId = id;
-    draft = { product: it.product, color: it.color, front: cloneDeco(it.front), back: cloneDeco(it.back), sizes: Object.assign({}, it.sizes) };
+    draft = { product: it.product, color: it.color, front: clonePrints(it.front), back: clonePrints(it.back), sizes: Object.assign({}, it.sizes) };
+    resetActive();
     notice = '';
     flipped = false;
     renderShirt(true);
@@ -580,6 +774,7 @@
   function startFresh() {
     editingId = null;
     draft = blankDraft();
+    resetActive();
     notice = '';
     flipped = false;
     renderShirt(true);
@@ -609,12 +804,18 @@
   // ---------------------------------------------------------------------------
   // The shirt in the middle
   // ---------------------------------------------------------------------------
+  // Just the two shirt faces (quick: used while resizing a print)
+  function drawFaces() {
+    const p = draftProduct();
+    const opts = { front: decoDraw(draft.front), back: decoDraw(draft.back), handles: true };
+    el.faceFront.innerHTML = Shirt.draw(Object.assign(look(p, draftColor(), 'front'), { active: activeIndex('front') }, opts));
+    el.faceBack.innerHTML = Shirt.draw(Object.assign(look(p, draftColor(), 'back'), { active: activeIndex('back') }, opts));
+  }
+
   function renderShirt(pop) {
     const p = draftProduct();
     const color = draftColor().hex;
-    const opts = { shape: p.shape, color, front: decoDraw(draft.front), back: decoDraw(draft.back) };
-    el.faceFront.innerHTML = Shirt.draw(Object.assign({ side: 'front' }, opts));
-    el.faceBack.innerHTML = Shirt.draw(Object.assign({ side: 'back' }, opts));
+    drawFaces();
 
     // A calm backdrop: a pale Jolly-blue tint behind light shirts, warm cream behind dark ones
     const stageColor = Shirt.isLight(color) ? '#E6EBF8' : '#F6ECDF';
@@ -628,7 +829,7 @@
     const bits = [p.shortName || p.name];
     if (draft.color) bits.push(draft.color.name);
     const side = flipped ? draft.back : draft.front;
-    if (side) bits.push((flipped ? 'Back: ' : 'Front: ') + decoText(side));
+    if (side) bits.push((flipped ? 'Back: ' : 'Front: ') + decoText(side, false, flipped ? 'back' : 'front'));
     el.stageNote.textContent = bits.join(' · ');
 
     const n = piecesOf(draft);
@@ -678,8 +879,8 @@
     const rows = [
       ['product', 'Shirt', ...pick(draft.product, draft.product && (draft.product.shortName || draft.product.name), draftProduct().shortName || draftProduct().name)],
       ['color', 'Colour', ...pick(draft.color, draft.color && draft.color.name, draftColor().name)],
-      ['front', 'Front', ...pick(draft.front, draft.front && decoText(draft.front), 'Plain')],
-      ['back', 'Back', ...pick(draft.back, draft.back && decoText(draft.back), 'Plain')],
+      ['front', 'Front', ...pick(draft.front, draft.front && decoText(draft.front, false, 'front'), 'Plain')],
+      ['back', 'Back', ...pick(draft.back, draft.back && decoText(draft.back, false, 'back'), 'Plain')],
       ['sizes', 'Sizes', n ? sizeLine(Object.assign({}, draft, { product: draftProduct() })) : null, false],
     ];
     el.draftBox.innerHTML =
@@ -701,7 +902,7 @@
     const gs = groups();
     el.items.innerHTML = gs.map((g, gi) =>
       `<section class="design">` +
-      `<h3 class="design-head"><span>${designName(gi)}</span><span class="design-deco">Front: ${esc(decoText(g.front, true))}<br>Back: ${esc(decoText(g.back, true))}</span></h3>` +
+      `<h3 class="design-head"><span>${designName(gi)}</span><span class="design-deco">Front: ${esc(decoText(g.front, true, 'front', g.items[0].product))}<br>Back: ${esc(decoText(g.back, true, 'back', g.items[0].product))}</span></h3>` +
       `<ul>` + g.items.map(it =>
         `<li class="oi${it.id === editingId ? ' editing' : ''}">` +
         `<span class="oi-dot" style="--sw:${it.color.hex}" aria-hidden="true"></span>` +
@@ -724,7 +925,7 @@
     const ds = discounts(all);
     const disc = ds.reduce((a, d) => a + d.amount, 0);
     const hit = ds.filter(d => d.tier);
-    const decorated = all.some(it => it.front.key !== 'plain' || it.back.key !== 'plain');
+    const decorated = all.some(it => it.front.length || it.back.length);
     const firstMin = Math.min.apply(null, products.map(p => (p.bulkDiscounts && p.bulkDiscounts.length ? p.bulkDiscounts[0].min : Infinity)));
     el.items.closest('.slip').classList.toggle('is-empty', total === 0);
     el.sumPcs.textContent = total ? pcs(total) : '—';
@@ -753,7 +954,7 @@
     const dates = Array.from(new Set(order.concat([{ product: draftProduct() }]).map(it => it.product.effectivityDate).filter(Boolean)));
     let fine = dates.length ? `Prices effective ${dates.join(', ')}. ` : '';
     if (C.paymentTerms) fine += C.paymentTerms + ' ';
-    if (decorated || (draft.front && draft.front.key !== 'plain') || (draft.back && draft.back.key !== 'plain')) fine += 'Prints and embroidery are quoted per design. ';
+    if (decorated || (draft.front && draft.front.length) || (draft.back && draft.back.length)) fine += 'Prints and embroidery are quoted per design. ';
     fine += C.priceNote || '';
     el.fine.textContent = fine.trim();
 
@@ -769,7 +970,11 @@
   function orderSummary() {
     const out = ['Order from the website builder:', ''];
     groups().forEach((g, gi) => {
-      out.push(`${designName(gi)} (front: ${decoText(g.front, true)}; back: ${decoText(g.back, true)})`);
+      const prod = g.items[0].product;
+      out.push(`${designName(gi)}`);
+      out.push(`  Front: ${decoText(g.front, true, 'front', prod)}`);
+      out.push(`  Back: ${decoText(g.back, true, 'back', prod)}`);
+      if (g.front.length || g.back.length) out.push(`  Mockup with the placements: ${mockupLink(prod, g.items[0].color, g.front, g.back)}`);
       g.items.forEach(it => {
         out.push(`  - ${it.product.name}, ${it.color.name}: ${sizeLine(it)} (${pcs(piecesOf(it))} pcs, ${peso(retailOf(it))})`);
       });
@@ -782,8 +987,11 @@
     out.push(`Total: ${pcs(total)} pcs, ${peso(retail)} before discount`);
     ds.forEach(d => out.push(`Bulk discount, ${d.product.name}: ${peso(d.tier.off)} off each on ${pcs(d.pcs)} pcs (${tierText(d.tier)})`));
     if (disc) out.push(`Estimated total after discount: ${peso(retail - disc)}`);
+    if (order.some(it => it.front.concat(it.back).some(isCustom))) {
+      out.push('Own spots are measured on a size M and are approximate. I can send the mockup picture for the exact look.');
+    }
     const names = [];
-    order.forEach(it => [it.front, it.back].forEach(d => { if (d && d.art && !names.includes(d.art.name)) names.push(d.art.name); }));
+    order.forEach(it => it.front.concat(it.back).forEach(d => { if (d.art && !names.includes(d.art.name)) names.push(d.art.name); }));
     out.push(names.length
       ? `Please quote the prints and embroidery. I will email my artwork: ${names.join(', ')}.`
       : 'Please quote the prints and embroidery. I will send the artwork.');
@@ -821,28 +1029,61 @@
     });
   }
 
+  // Put the artwork on the print being changed on this side (a side with
+  // no prints gets one first, full front / full back)
   function setArt(side, art) {
-    const opts = side === 'front' ? FRONT_OPTIONS : BACK_OPTIONS;
-    let d = draft[side];
-    if (art && (!d || d.key === 'plain')) d = opts.find(o => o.key === DEFAULT_PLACE[side]) || opts[1];
-    if (!d) return;
-    draft[side] = art ? withArt(d, art) : (d.key === 'plain' ? d : Object.assign({}, d, { art: null }));
+    let list = (draft[side] || []).slice();
+    if (!list.length) {
+      if (!art) return;
+      list = [makePrint(optionsFor(side).find(o => o.key === DEFAULT_PLACE[side]) || optionsFor(side)[1], null, list)];
+      active[side] = 0;
+    }
+    const i = Math.max(0, Math.min(active[side], list.length - 1));
+    list[i] = Object.assign({}, list[i], { art: art || null });
+    draft[side] = list;
+    active[side] = i;
     renderShirt(true);
     renderSlip(side);
     renderStepCard();
     if (STEPS[stepIndex].key === side) renderOptions();
   }
 
+  // Live measurements of the print being changed, under the shirt
+  function renderMeasure() {
+    const out = $('#art-measure');
+    if (!out) return;
+    const side = visibleSide();
+    const d = activePrint(side);
+    if (!d) { out.hidden = true; return; }
+    const m = measure(d, side, draftProduct());
+    const n = (draft[side] || []).length > 1 ? `Print ${activeIndex(side) + 1} · ` : '';
+    out.hidden = false;
+    out.innerHTML =
+      `<span class="am-size">${n}${m.upTo ? 'Print area up to ' : ''}<strong>${in1(m.w)} × ${in1(m.h)} in</strong> (${cm1(m.w)} × ${cm1(m.h)} cm)</span>` +
+      `<span>Ratio ${ratioText(m)}</span><span>${esc(whereText(m))}</span>`;
+  }
+
+  // The Size slider: a custom spot's width, or the artwork's size in its zone
+  const SPOT_UNITS = 1.6;   // slider % × this = spot width in shirt units
   function renderArtBar() {
     const side = visibleSide();
-    const d = draft[side];
+    const d = activePrint(side);
     const art = d && d.art;
-    $('#art-up-text').textContent = art ? `Replace the ${side} design` : `Upload a ${side} design`;
-    $('#art-tools').hidden = !art;
-    if (art) $('#art-size').value = Math.round(art.scale * 100);
-    $('#art-hint').textContent = art
-      ? `Drag it on the shirt to move it. ${d.method.name}, ${d.place.name.toLowerCase()}: change the method or spot at the ${side === 'front' ? 'Front' : 'Back'} step.`
+    const list = draft[side] || [];
+    const n = activeIndex(side) + 1;
+    $('#art-up-text').textContent = list.length > 1
+      ? (art ? `Replace print ${n}'s design` : `Upload a design for print ${n}`)
+      : (art ? `Replace the ${side} design` : `Upload a ${side} design`);
+    const sized = !!d && (isCustom(d) || !!art);
+    $('#art-tools').hidden = !sized;
+    $('#art-remove').hidden = !art;
+    if (sized) $('#art-size').value = Math.round(isCustom(d) ? d.spot.w / SPOT_UNITS : art.scale * 100);
+    const step = side === 'front' ? 'Front' : 'Back';
+    $('#art-hint').textContent = !d ? 'PNG with a clear background works best. Your file stays on your device.'
+      : isCustom(d) ? `Drag the dashed box to put it anywhere, sleeves included. ${d.method.name}: change the method at the ${step} step.`
+      : art ? `Drag it on the shirt to move it. ${d.method.name}, ${d.place.name.toLowerCase()}: change the method or spot at the ${step} step.`
       : 'PNG with a clear background works best. Your file stays on your device.';
+    renderMeasure();
   }
 
   function initArtwork() {
@@ -863,61 +1104,101 @@
     });
 
     $('#art-size').addEventListener('input', e => {
-      const d = draft[visibleSide()];
-      if (!d || !d.art) return;
-      d.art.scale = Number(e.target.value) / 100;
-      moveArtElement(visibleSide());
+      const d = activePrint(visibleSide());
+      if (!d) return;
+      const v = Number(e.target.value);
+      if (isCustom(d)) { d.spot.w = v * SPOT_UNITS; drawFaces(); }
+      else if (d.art) { d.art.scale = v / 100; moveArtElement(visibleSide()); }
+      renderMeasure();
     });
-    $('#art-size').addEventListener('change', () => { renderShirt(false); renderOptions(); saveSoon(); });
+    $('#art-size').addEventListener('change', () => { renderShirt(false); renderSlip(); renderOptions(); });
     $('#art-remove').addEventListener('click', () => setArt(visibleSide(), null));
     $('#mockup-btn').addEventListener('click', downloadMockup);
 
-    // Drag the artwork around inside its print area
+    // Tap a print on the shirt to pick it; drag a custom spot anywhere, or
+    // drag uploaded artwork around inside its print zone
     let moving = null;
     el.drop.addEventListener('pointerdown', e => {
-      const g = e.target.closest && e.target.closest('.user-art');
-      if (!g || g.dataset.side !== visibleSide()) return;
-      const d = draft[visibleSide()];
-      if (!d || !d.art) return;
+      const g = e.target.closest && e.target.closest('.print');
+      const side = visibleSide();
+      if (!g || g.dataset.side !== side) return;
+      const i = Number(g.dataset.i);
+      const d = (draft[side] || [])[i];
+      if (!d) return;
+      // Tapping a print makes it the one being changed. The shirt is redrawn
+      // when the pointer lets go, so the element being dragged stays put.
+      const changed = i !== activeIndex(side);
+      active[side] = i;
+      if (!isCustom(d) && !d.art) { if (changed) afterPrintChange(side, false); return; }
       e.preventDefault();
       const svg = g.ownerSVGElement;
       const unit = svg.getBoundingClientRect().width / 400; // screen px per shirt unit
-      const z = Shirt.zones[d.place.id];
-      moving = { d, x: e.clientX, y: e.clientY, dx: d.art.dx, dy: d.art.dy, unit, z, side: visibleSide() };
+      moving = { d, g, i, side, x: e.clientX, y: e.clientY, unit };
+      if (isCustom(d)) moving.start = { cx: d.spot.cx, cy: d.spot.cy };
+      else { moving.z = Shirt.zones[d.place.id]; moving.dx = d.art.dx; moving.dy = d.art.dy; }
       el.drop.setPointerCapture(e.pointerId);
       el.drop.classList.add('moving-art');
     });
     el.drop.addEventListener('pointermove', e => {
-      if (!moving) return;
-      const a = moving.d.art;
-      a.dx = moving.dx + (e.clientX - moving.x) / moving.unit / moving.z.w;
-      a.dy = moving.dy + (e.clientY - moving.y) / moving.unit / moving.z.h;
+      if (!moving || !moving.d) return;
+      const m = moving;
+      const ux = (e.clientX - m.x) / m.unit, uy = (e.clientY - m.y) / m.unit;
+      if (isCustom(m.d)) {
+        // off the shirt: the spot stays where it last was on it
+        if (!Shirt.onShirt(m.start.cx + ux, m.start.cy + uy)) return;
+        m.d.spot.cx = m.start.cx + ux;
+        m.d.spot.cy = m.start.cy + uy;
+        // slide the whole print; the shirt is redrawn when the drag ends
+        m.g.setAttribute('transform', `translate(${(m.d.spot.cx - m.start.cx).toFixed(1)} ${(m.d.spot.cy - m.start.cy).toFixed(1)})`);
+        renderMeasure();
+        return;
+      }
+      const a = m.d.art;
+      a.dx = m.dx + ux / m.z.w;
+      a.dy = m.dy + uy / m.z.h;
       // keep the stored offset inside the print area
-      const b = Shirt.artBox(moving.d.place.id, a);
-      a.dx = (b.x + b.w / 2 - (moving.z.x + moving.z.w / 2)) / moving.z.w;
-      a.dy = (b.y + b.h / 2 - (moving.z.y + moving.z.h / 2)) / moving.z.h;
-      moveArtElement(moving.side);
+      const b = Shirt.artBox(m.d.place.id, a);
+      a.dx = (b.x + b.w / 2 - (m.z.x + m.z.w / 2)) / m.z.w;
+      a.dy = (b.y + b.h / 2 - (m.z.y + m.z.h / 2)) / m.z.h;
+      moveArtElement(m.side, m.i);
+      renderMeasure();
     });
     const stop = () => {
       if (!moving) return;
+      const side = moving.side;
       moving = null;
       el.drop.classList.remove('moving-art');
-      renderShirt(false);
-      saveSoon();
+      afterPrintChange(side, false);
     };
     el.drop.addEventListener('pointerup', stop);
     el.drop.addEventListener('pointercancel', stop);
+    // Phones: a finger on a movable print drags it instead of scrolling the page
+    el.drop.addEventListener('touchstart', e => {
+      const g = e.target.closest && e.target.closest('.print.drag');
+      if (g && g.dataset.side === visibleSide()) e.preventDefault();
+    }, { passive: false });
   }
 
   // Move the picture without redrawing the whole shirt (smooth dragging)
-  function moveArtElement(side) {
-    const d = draft[side];
+  function moveArtElement(side, i) {
+    const n = i == null ? activeIndex(side) : i;
+    const d = (draft[side] || [])[n];
     const face = side === 'front' ? el.faceFront : el.faceBack;
-    const img = face.querySelector('.user-art image');
-    if (!d || !d.art || !img) return;
+    const img = face.querySelector(`.print[data-i="${n}"] .user-art image`);
+    if (!d || !d.art || !img || isCustom(d)) return;
     const b = Shirt.artBox(d.place.id, d.art);
     img.setAttribute('x', b.x.toFixed(2)); img.setAttribute('y', b.y.toFixed(2));
     img.setAttribute('width', b.w.toFixed(2)); img.setAttribute('height', b.h.toFixed(2));
+  }
+
+  // A file on this site as a data: link (for pictures made from an SVG)
+  function dataUrl(url) {
+    return fetch(url).then(r => r.blob()).then(b => new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = rej;
+      fr.readAsDataURL(b);
+    }));
   }
 
   // One picture with the front and the back, to keep or send
@@ -925,12 +1206,8 @@
     const p = draftProduct();
     const color = draftColor();
     // A picture made from an SVG can only use embedded artwork, not blob: links
-    const embed = d => {
-      const x = decoDraw(d);
-      if (x && x.art) x.art = Object.assign({}, x.art, { href: x.art.data || x.art.href });
-      return x;
-    };
-    const opts = { shape: p.shape, color: color.hex, front: embed(draft.front), back: embed(draft.back), outline: true };
+    const embed = list => decoDraw(list).map(x => (x.art ? Object.assign({}, x, { art: Object.assign({}, x.art, { href: x.art.data || x.art.href }) }) : x));
+    const opts = { front: embed(draft.front), back: embed(draft.back), outline: true };
     const W = 1800, H = 1100;
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
@@ -944,7 +1221,13 @@
       im.onerror = rej;
       im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="800" height="840" '));
     });
-    Promise.all([load(Shirt.draw(Object.assign({ side: 'front' }, opts))), load(Shirt.draw(Object.assign({ side: 'back' }, opts)))])
+    // The shirt photos are embedded too, for the same reason
+    const side = async s => {
+      const o = Object.assign(look(p, color, s), opts);
+      if (o.photo) { o.photo = await dataUrl(o.photo); o.shade = await dataUrl(o.shade); }
+      return load(Shirt.labels(Shirt.draw(o), decoDraw(draft[s])));
+    };
+    Promise.all([side('front'), side('back')])
       .then(([f, b]) => {
         ctx.drawImage(f, 80, 140, 800, 840);
         ctx.drawImage(b, 920, 140, 800, 840);
@@ -954,9 +1237,13 @@
         ctx.fillStyle = '#1E1E1E';
         ctx.font = '700 32px Archivo, sans-serif';
         ctx.fillText(`${p.name} · ${color.name}`, 260, 96);
-        ctx.font = '600 28px Archivo, sans-serif';
-        ctx.fillText('Front: ' + decoText(draft.front || PLAIN), 80, 1040);
-        ctx.fillText('Back: ' + decoText(draft.back || PLAIN), 920, 1040);
+        // A numbered list under each side, matching the tags on the prints
+        ctx.font = '600 22px Archivo, sans-serif';
+        [['front', 80], ['back', 920]].forEach(([s, x]) => {
+          const list = draft[s] || [];
+          if (!list.length) { ctx.fillText((s === 'front' ? 'Front' : 'Back') + ': plain', x, 1010); return; }
+          list.forEach((d, i) => ctx.fillText(`${i + 1}. ${printText(d, false, s, p)}`, x, 1000 + i * 26, 800));
+        });
         cv.toBlob(blob => {
           if (!blob) { status.textContent = 'Your browser could not make the picture.'; return; }
           const a = document.createElement('a');
@@ -968,6 +1255,76 @@
         }, 'image/png');
       })
       .catch(() => { status.textContent = 'Your browser could not make the picture.'; });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Mockup links: the inquiry email carries a link per design that redraws
+  // the shirt with every print in place (method, spot, size), numbered.
+  // The customer's picture itself is not in the link (too big), so it shows
+  // as a "your design" box of the same size and shape.
+  // ---------------------------------------------------------------------------
+  const b64 = str => btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64 = str => decodeURIComponent(escape(atob(str.replace(/-/g, '+').replace(/_/g, '/'))));
+  const r2 = n => Math.round(n * 100) / 100;
+
+  function mockupLink(product, color, front, back) {
+    const side = list => (list || []).map(d => [
+      d.key,
+      d.spot ? [Math.round(d.spot.cx), Math.round(d.spot.cy), Math.round(d.spot.w)] : 0,
+      d.art ? [r2(d.art.w / d.art.h), r2(d.art.scale), r2(d.art.dx), r2(d.art.dy), String(d.art.name).slice(0, 40)] : 0,
+    ]);
+    const code = b64(JSON.stringify({ p: product.id, c: color.name, f: side(front), b: side(back) }));
+    return location.origin + location.pathname + '?mock=' + code;
+  }
+
+  // A stand-in for the customer's picture
+  const DESIGN_BOX = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">' +
+    '<rect x="1" y="1" width="98" height="98" rx="4" fill="rgba(255,255,255,.55)" stroke="#1436B4" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>' +
+    '<text x="50" y="56" text-anchor="middle" font-family="Arial" font-weight="700" font-size="14" fill="#1436B4">YOUR DESIGN</text></svg>');
+
+  function readMockup(code) {
+    let m;
+    try { m = JSON.parse(unb64(code)); } catch (e) { return null; }
+    const product = products.find(p => p.id === m.p);
+    const color = C.colors.find(c => c.name === m.c);
+    if (!product || !color) return null;
+    const side = (list, s) => (Array.isArray(list) ? list : []).slice(0, MAX_PRINTS).map(x => {
+      const opt = optionsFor(s).find(o => o.key === x[0]);
+      if (!opt || opt.key === 'plain') return null;
+      const p = { key: opt.key, method: opt.method, place: opt.place, art: null };
+      if (Array.isArray(x[2])) {
+        const ratio = Math.max(0.1, Math.min(10, +x[2][0] || 1));
+        p.art = { id: -1, name: String(x[2][4] || 'design'), href: DESIGN_BOX, data: DESIGN_BOX, w: ratio * 100, h: 100, scale: +x[2][1] || 1, dx: +x[2][2] || 0, dy: +x[2][3] || 0 };
+      }
+      if (isCustom(opt)) p.spot = Shirt.clampSpot(Array.isArray(x[1]) ? { cx: +x[1][0], cy: +x[1][1], w: +x[1][2] || 60 } : freeSpot());
+      return p;
+    }).filter(Boolean);
+    return { product, color, front: side(m.f, 'front'), back: side(m.b, 'back') };
+  }
+
+  // The mockup page: both sides with numbered prints and a legend
+  function showMockup(m) {
+    const face = s => Shirt.labels(Shirt.draw(Object.assign(look(m.product, m.color, s), { front: decoDraw(m.front), back: decoDraw(m.back) })), decoDraw(m[s]));
+    const legend = s => (m[s].length
+      ? '<ol>' + m[s].map(d => `<li>${esc(printText(d, true, s, m.product))}</li>`).join('') + '</ol>'
+      : '<p>Plain</p>');
+    const box = document.createElement('div');
+    box.className = 'mock-view';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Order mockup');
+    box.innerHTML =
+      `<div class="mock-card"><div class="mock-head"><h2>${esc(m.product.name)} · ${esc(m.color.name)}</h2>` +
+      `<button type="button" class="btn btn-paper" data-close>Close</button></div>` +
+      `<div class="mock-sides"><figure>${face('front')}<figcaption><strong>Front</strong>${legend('front')}</figcaption></figure>` +
+      `<figure>${face('back')}<figcaption><strong>Back</strong>${legend('back')}</figcaption></figure></div>` +
+      `<p class="mock-note">Placements as picked in the order builder. Own spots are measured on a size M. ` +
+      `Dashed "your design" boxes show where the customer's own artwork goes; the artwork itself comes by email.</p></div>`;
+    document.body.appendChild(box);
+    box.querySelector('[data-close]').addEventListener('click', () => {
+      box.remove();
+      history.replaceState(null, '', location.pathname + '#build');
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -992,6 +1349,9 @@
     });
 
     if (restore()) notice = 'Welcome back. Your order is still on the slip.';
+    // Opened from an order email: show that design's mockup
+    const mock = new URLSearchParams(location.search).get('mock');
+    if (mock) { const m = readMockup(mock); if (m) showMockup(m); }
     renderShirt(false);
     renderSlip();
     renderStepCard();
@@ -1061,7 +1421,7 @@
     const draw = () => {
       const list = colorsFor(prod);
       if (!list.includes(color)) color = list[0];
-      $('#plate-shirt').innerHTML = Shirt.draw({ shape: prod.shape, color: color.hex });
+      $('#plate-shirt').innerHTML = Shirt.draw(look(prod, color));
       $('#plate-shirt').parentElement.classList.toggle('plate-light', Shirt.isLight(color.hex));
       $('#lineup-name').textContent = `${prod.name} · ${prod.line} · ${prod.gsm} GSM`;
       $('#lineup-desc').textContent = `${prod.fabric.charAt(0).toUpperCase() + prod.fabric.slice(1)}. Sizes ${prod.sizes[0].size} to ${prod.sizes[prod.sizes.length - 1].size}, from ${peso(lowest(prod))} a piece.`;
