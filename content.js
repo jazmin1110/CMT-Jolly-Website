@@ -50,7 +50,7 @@ const SITE_CONTENT = {
     // Web3Forms access key for the email above (free at web3forms.com).
     // With a key, the inquiry form sends straight to the inbox.
     // Without one, it opens the customer's email app instead.
-    web3formsKey: "",
+    web3formsKey: "b419163b-1f8b-4510-856c-e549118c9562",
   },
 
   // ==========================================================================
