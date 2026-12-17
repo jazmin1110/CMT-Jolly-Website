@@ -92,27 +92,50 @@
     return p;
   }
 
-  // Inches, measured on a size M: across, the drawing's body is 200 units
-  // wide; down, it is 364 units from the shoulder to the hem
-  const inchesOf = (units, prod, down) => {
-    const m = (prod || products[0]).sizes.find(z => z.size === 'M') || (prod || products[0]).sizes[0];
-    return down ? units * m.length / 364 : units * m.width / 200;
-  };
-  // A custom spot in words the factory can use, e.g.
-  // "own spot, about 6 in wide, 10 in below the collar, wearer's left"
+  // ---- Measurements (approximate, on a size M) ------------------------------
+  // Across: the shirt body is 200 units wide on the drawing and 225 on the
+  // photos, for the M width. Down: 376 units from the shoulder top (HPS, the
+  // highest point of the shoulder by the collar, where factories measure
+  // from) at y 28 to the hem, for the M length.
+  const HPS_Y = 28, CENTRE_X = 200;
+  const sizeM = prod => { const p = prod || products[0]; return p.sizes.find(z => z.size === 'M') || p.sizes[0]; };
+  const perUnit = prod => sizeM(prod).width / ((prod || products[0]).photos ? 225 : 200);
+  const perUnitDown = prod => sizeM(prod).length / 376;
+  // The box the ink fills: a custom spot, the customer's picture inside a
+  // preset zone, or the whole preset zone (the most it can be)
+  function inkBox(d) {
+    if (isCustom(d)) return Shirt.spotBox(d.spot, d.art);
+    const z = Shirt.zones[d.place.id];
+    return d.art ? Shirt.artBox(z, d.art) : z;
+  }
+  function measure(d, side, prod) {
+    const b = inkBox(d), k = perUnit(prod);
+    const cx = b.x + b.w / 2;
+    const wearerLeft = side === 'back' ? cx < CENTRE_X : cx > CENTRE_X; // front: wearer's left is on the viewer's right
+    return {
+      w: b.w * k, h: b.h * k,
+      top: Math.max(0, (b.y - HPS_Y) * perUnitDown(prod)),
+      off: Math.abs(cx - CENTRE_X) * k,
+      side: wearerLeft ? "wearer's left" : "wearer's right",
+      sleeve: cx < 100 || cx > 300,
+      upTo: !isCustom(d) && !d.art,   // a preset zone with no picture yet: the print area
+    };
+  }
+  const in1 = n => n.toFixed(1);
+  const cm1 = n => (n * 2.54).toFixed(1);
+  const ratioText = m => (m.w / m.h >= 1 ? `${(m.w / m.h).toFixed(2)} : 1` : `1 : ${(m.h / m.w).toFixed(2)}`);
+  // Where it sits, in words: "top 3.5 in below HPS, centred" / "on the wearer's left sleeve"
+  function whereText(m) {
+    if (m.sleeve) return `on the ${m.side} sleeve`;
+    return `top ${in1(m.top)} in below HPS, ` + (m.off < 0.4 ? 'centred' : `centre ${in1(m.off)} in to the ${m.side}`);
+  }
+  // For the email and mockup legend: size, ratio and position
   function spotText(d, side, prod) {
-    const b = Shirt.spotBox(d.spot, d.art);
-    const cx = d.spot.cx;
-    // On the front the wearer's left is on the viewer's right
-    const wearerLeft = side === 'back' ? cx < 200 : cx > 200;
-    const wide = `about ${inchesOf(b.w, prod).toFixed(1)} in wide`;
-    if (cx < 100 || cx > 300) return `own spot on the ${wearerLeft ? "wearer's left" : "wearer's right"} sleeve, ${wide}`;
-    const where = Math.abs(cx - 200) < 22 ? 'centred' : (wearerLeft ? "wearer's left side" : "wearer's right side");
-    const down = Math.max(0, inchesOf(b.y - 40, prod, true));
-    return `own spot, ${wide}, top about ${down.toFixed(1)} in below the collar, ${where}`;
+    const m = measure(d, side, prod);
+    return `${isCustom(d) ? 'own spot, ' : ''}${m.upTo ? 'print area up to ' : ''}${in1(m.w)} × ${in1(m.h)} in (${cm1(m.w)} × ${cm1(m.h)} cm), ${whereText(m)}`;
   }
   const printText = (d, long, side, prod) =>
-    `${d.method.name}, ${isCustom(d) ? (long ? spotText(d, side, prod) : 'own spot') : d.place.name.toLowerCase()}` +
+    `${d.method.name}, ${isCustom(d) ? (long ? spotText(d, side, prod) : 'own spot') : d.place.name.toLowerCase() + (long ? ', ' + spotText(d, side, prod) : '')}` +
     `${d.art ? (long ? ` (your design: ${d.art.name})` : ' + your design') : ''}`;
   // Short form for the slip and stage; the long form names the file and spot
   const decoText = (list, long, side, prod) => (!list || !list.length ? 'Plain'
@@ -1025,6 +1048,21 @@
     if (STEPS[stepIndex].key === side) renderOptions();
   }
 
+  // Live measurements of the print being changed, under the shirt
+  function renderMeasure() {
+    const out = $('#art-measure');
+    if (!out) return;
+    const side = visibleSide();
+    const d = activePrint(side);
+    if (!d) { out.hidden = true; return; }
+    const m = measure(d, side, draftProduct());
+    const n = (draft[side] || []).length > 1 ? `Print ${activeIndex(side) + 1} · ` : '';
+    out.hidden = false;
+    out.innerHTML =
+      `<span class="am-size">${n}${m.upTo ? 'Print area up to ' : ''}<strong>${in1(m.w)} × ${in1(m.h)} in</strong> (${cm1(m.w)} × ${cm1(m.h)} cm)</span>` +
+      `<span>Ratio ${ratioText(m)}</span><span>${esc(whereText(m))}</span>`;
+  }
+
   // The Size slider: a custom spot's width, or the artwork's size in its zone
   const SPOT_UNITS = 1.6;   // slider % × this = spot width in shirt units
   function renderArtBar() {
@@ -1045,6 +1083,7 @@
       : isCustom(d) ? `Drag the dashed box to put it anywhere, sleeves included. ${d.method.name}: change the method at the ${step} step.`
       : art ? `Drag it on the shirt to move it. ${d.method.name}, ${d.place.name.toLowerCase()}: change the method or spot at the ${step} step.`
       : 'PNG with a clear background works best. Your file stays on your device.';
+    renderMeasure();
   }
 
   function initArtwork() {
@@ -1070,6 +1109,7 @@
       const v = Number(e.target.value);
       if (isCustom(d)) { d.spot.w = v * SPOT_UNITS; drawFaces(); }
       else if (d.art) { d.art.scale = v / 100; moveArtElement(visibleSide()); }
+      renderMeasure();
     });
     $('#art-size').addEventListener('change', () => { renderShirt(false); renderSlip(); renderOptions(); });
     $('#art-remove').addEventListener('click', () => setArt(visibleSide(), null));
@@ -1110,6 +1150,7 @@
         m.d.spot.cy = m.start.cy + uy;
         // slide the whole print; the shirt is redrawn when the drag ends
         m.g.setAttribute('transform', `translate(${(m.d.spot.cx - m.start.cx).toFixed(1)} ${(m.d.spot.cy - m.start.cy).toFixed(1)})`);
+        renderMeasure();
         return;
       }
       const a = m.d.art;
@@ -1120,6 +1161,7 @@
       a.dx = (b.x + b.w / 2 - (m.z.x + m.z.w / 2)) / m.z.w;
       a.dy = (b.y + b.h / 2 - (m.z.y + m.z.h / 2)) / m.z.h;
       moveArtElement(m.side, m.i);
+      renderMeasure();
     });
     const stop = () => {
       if (!moving) return;

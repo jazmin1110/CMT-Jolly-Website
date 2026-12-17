@@ -323,6 +323,9 @@ main > section.builder { padding-top: clamp(28px, 4vw, 48px); padding-bottom: cl
 .art-remove { font-weight: 600; font-size: .8125rem; color: var(--muted); padding: 4px 2px; }
 .art-remove:hover { color: var(--red); }
 .art-mock { margin-left: auto; min-height: 40px; font-weight: 600; font-size: .8125rem; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.art-measure { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 12px; background: var(--card); border-radius: var(--radius-sm); font-size: .8125rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.art-measure[hidden] { display: none; }
+.art-measure strong { color: var(--blue); }
 .art-hint { margin-top: 6px; font-size: .75rem; line-height: 1.4; color: var(--muted); }
 .art-status:empty { display: none; }
 .art-status { margin-top: 4px; font-weight: 600; font-size: .875rem; color: var(--blue); }
