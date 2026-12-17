@@ -83,7 +83,7 @@ Keep photos under about 1,800 pixels wide so the page stays fast.
 
 ## How to Set Up the Contact Form
 
-The form currently opens the user's email app (mailto link). To use Formspree instead:
+The form sends straight to the `email` in `content.js` through FormSubmit (free, no account). The very first time, FormSubmit emails that inbox an "Activate Form" link: click it once. (apparel.cmt@gmail.com is already activated.) To use Formspree instead:
 
 1. Go to [formspree.io](https://formspree.io) and create a free account
 2. Create a new form and copy your form ID
