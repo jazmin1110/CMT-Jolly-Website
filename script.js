@@ -808,8 +808,10 @@
   function drawFaces() {
     const p = draftProduct();
     const opts = { front: decoDraw(draft.front), back: decoDraw(draft.back), handles: true };
-    el.faceFront.innerHTML = Shirt.draw(Object.assign(look(p, draftColor(), 'front'), { active: activeIndex('front') }, opts));
-    el.faceBack.innerHTML = Shirt.draw(Object.assign(look(p, draftColor(), 'back'), { active: activeIndex('back') }, opts));
+    // the size tag on the custom spot being changed, e.g. "5.6 × 4.5 in"
+    const tag = side => (_, i) => { const d = (draft[side] || [])[i]; if (!d) return ''; const m = measure(d, side, p); return `${in1(m.w)} × ${in1(m.h)} in`; };
+    el.faceFront.innerHTML = Shirt.draw(Object.assign(look(p, draftColor(), 'front'), { active: activeIndex('front'), sizeText: tag('front') }, opts));
+    el.faceBack.innerHTML = Shirt.draw(Object.assign(look(p, draftColor(), 'back'), { active: activeIndex('back'), sizeText: tag('back') }, opts));
   }
 
   function renderShirt(pop) {
@@ -1080,7 +1082,7 @@
     if (sized) $('#art-size').value = Math.round(isCustom(d) ? d.spot.w / SPOT_UNITS : art.scale * 100);
     const step = side === 'front' ? 'Front' : 'Back';
     $('#art-hint').textContent = !d ? 'PNG with a clear background works best. Your file stays on your device.'
-      : isCustom(d) ? `Drag the dashed box to put it anywhere, sleeves included. ${d.method.name}: change the method at the ${step} step.`
+      : isCustom(d) ? `Drag the dashed box to put it anywhere, sleeves included. Drag a corner to resize it. ${d.method.name}: change the method at the ${step} step.`
       : art ? `Drag it on the shirt to move it. ${d.method.name}, ${d.place.name.toLowerCase()}: change the method or spot at the ${step} step.`
       : 'PNG with a clear background works best. Your file stays on your device.';
     renderMeasure();
@@ -1125,6 +1127,26 @@
       const i = Number(g.dataset.i);
       const d = (draft[side] || [])[i];
       if (!d) return;
+      // A corner handle: resize the spot from that corner. The opposite
+      // corner stays put and the picture keeps its shape (ratio).
+      const h = e.target.closest('.spot-handle');
+      if (h && isCustom(d)) {
+        e.preventDefault();
+        const svg = g.ownerSVGElement;
+        const unit = svg.getBoundingClientRect().width / 400;
+        const b = Shirt.spotBox(d.spot, d.art);
+        const c = h.dataset.corner;
+        const sx = c.includes('e') ? 1 : -1, sy = c.includes('s') ? 1 : -1;
+        moving = {
+          d, g, i, side, x: e.clientX, y: e.clientY, unit, resize: true, sx, sy,
+          w0: b.w, h0: b.h, ratio: b.w / b.h,
+          ax: sx > 0 ? b.x : b.x + b.w,   // the anchored (opposite) corner
+          ay: sy > 0 ? b.y : b.y + b.h,
+        };
+        el.drop.setPointerCapture(e.pointerId);
+        el.drop.classList.add('moving-art', 'resizing');
+        return;
+      }
       // Tapping a print makes it the one being changed. The shirt is redrawn
       // when the pointer lets go, so the element being dragged stays put.
       const changed = i !== activeIndex(side);
@@ -1143,6 +1165,19 @@
       if (!moving || !moving.d) return;
       const m = moving;
       const ux = (e.clientX - m.x) / m.unit, uy = (e.clientY - m.y) / m.unit;
+      if (m.resize) {
+        // the new width: whichever way the corner was pulled further
+        let w = Math.max(m.w0 + m.sx * ux, (m.h0 + m.sy * uy) * m.ratio);
+        w = Math.max(15 * SPOT_UNITS, Math.min(100 * SPOT_UNITS, w));
+        const h = w / m.ratio;
+        const cx = m.ax + m.sx * w / 2, cy = m.ay + m.sy * h / 2;
+        if (!Shirt.onShirt(cx, cy)) return;   // the middle must stay on the shirt
+        m.d.spot.w = w; m.d.spot.cx = cx; m.d.spot.cy = cy;
+        drawFaces();
+        $('#art-size').value = Math.round(w / SPOT_UNITS);
+        renderMeasure();
+        return;
+      }
       if (isCustom(m.d)) {
         // off the shirt: the spot stays where it last was on it
         if (!Shirt.onShirt(m.start.cx + ux, m.start.cy + uy)) return;
@@ -1167,7 +1202,7 @@
       if (!moving) return;
       const side = moving.side;
       moving = null;
-      el.drop.classList.remove('moving-art');
+      el.drop.classList.remove('moving-art', 'resizing');
       afterPrintChange(side, false);
     };
     el.drop.addEventListener('pointerup', stop);

@@ -135,6 +135,7 @@ const Shirt = (function () {
       if (o.handles && custom) {
         t += `<rect class="spot-box" x="${(zone.x - 3).toFixed(1)}" y="${(zone.y - 3).toFixed(1)}" width="${(zone.w + 6).toFixed(1)}" height="${(zone.h + 6).toFixed(1)}" rx="4" ` +
           `fill="rgba(0,0,0,0)" stroke="${isActive ? '#1436B4' : 'rgba(20,54,180,0.45)'}" stroke-width="${isActive ? 2 : 1.4}" stroke-dasharray="5 4"/>`;
+        if (isActive) t += resizeHandles(zone, o.sizeText ? o.sizeText(deco, i) : '');
       }
       t += `</g>`;
     });
@@ -161,6 +162,7 @@ const Shirt = (function () {
    *          (a single print object, or null, also works)
    *   handles: true      (builder stage: show the dashed box on custom spots)
    *   active: 0          (which print is being edited, for the handles)
+   *   sizeText: fn(print, i) (text for the size tag on the active custom spot)
    *   photo: "assets/tee/front_white.webp"  (a real photo instead of the drawing)
    *   shade: "assets/tee/shade_front.webp"  (its folds, laid over the prints)
    *   size: "M"          (shown on the neck tag)
@@ -250,6 +252,30 @@ const Shirt = (function () {
    *   spot: { cx, cy, w }
    * Its height follows the artwork's shape (or a 5:4 box for the samples).
    */
+  // The active custom spot: four corner squares to drag (resize) and a
+  // little tag with its size in inches. Each corner has a bigger invisible
+  // circle so it is easy to grab with a finger.
+  function resizeHandles(zone, label) {
+    const x0 = zone.x - 3, y0 = zone.y - 3, x1 = zone.x + zone.w + 3, y1 = zone.y + zone.h + 3;
+    const corners = [['nw', x0, y0], ['ne', x1, y0], ['sw', x0, y1], ['se', x1, y1]];
+    let t = '';
+    corners.forEach(([c, x, y]) => {
+      t += `<g class="spot-handle" data-corner="${c}">` +
+        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="rgba(0,0,0,0)"/>` +
+        `<rect x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="2" fill="#fff" stroke="#1436B4" stroke-width="2"/></g>`;
+    });
+    if (label) {
+      // under the box, or above it when the box sits low on the shirt
+      const w = label.length * 5.6 + 14, h = 17;
+      const cx = (x0 + x1) / 2;
+      const ty = y1 + 8 + h <= 414 ? y1 + 8 : y0 - 8 - h;
+      t += `<g class="spot-size" pointer-events="none">` +
+        `<rect x="${(cx - w / 2).toFixed(1)}" y="${ty.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="8.5" fill="#1436B4"/>` +
+        `<text x="${cx.toFixed(1)}" y="${(ty + 12).toFixed(1)}" text-anchor="middle" font-family="Poppins, sans-serif" font-size="10" font-weight="600" fill="#fff">${label}</text></g>`;
+    }
+    return t;
+  }
+
   function spotBox(spot, a) {
     const ratio = a && a.w && a.h ? a.w / a.h : 1.25;
     const w = spot.w, h = w / ratio;

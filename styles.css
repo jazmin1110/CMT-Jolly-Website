@@ -715,3 +715,8 @@ main > section.why > * { margin: 0; max-width: none; }
 .mock-sides figcaption li::marker { color: var(--red); font-weight: 800; }
 .mock-note { margin-top: 16px; font-size: .8125rem; color: var(--muted); }
 @media (max-width: 700px) { .mock-sides { grid-template-columns: 1fr; } }
+
+/* Corner handles on the custom spot being changed: drag to resize */
+.spot-handle { cursor: nwse-resize; touch-action: none; }
+.spot-handle[data-corner="ne"], .spot-handle[data-corner="sw"] { cursor: nesw-resize; }
+.shirt-drop.resizing, .shirt-drop.resizing .print.drag { cursor: nwse-resize; }
