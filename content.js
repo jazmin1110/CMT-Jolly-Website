@@ -42,7 +42,7 @@ const SITE_CONTENT = {
   // ==========================================================================
   contact: {
     phone: "[YOUR PHONE NUMBER]",
-    email: "[YOUR EMAIL ADDRESS]",
+    email: "apparel.cmt@gmail.com",
     address: "[YOUR BUSINESS ADDRESS]",
     businessHours: "[YOUR BUSINESS HOURS]",
     facebook: "https://facebook.com/[YOUR-PAGE]",
