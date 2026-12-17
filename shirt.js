@@ -34,6 +34,11 @@ const Shirt = (function () {
     'M165 28 C 180 48, 220 48, 235 28 L 272 40 L 372 104 L 338 166 L 300 142 ' +
     'L 302 404 Q 200 414 98 404 L 100 142 L 62 166 L 28 104 L 128 40 Z';
 
+  // Where a shirt photo sits in the drawing's 400 x 420 box, so the print
+  // zones below land in the same places on the photo as on the drawing
+  // (the photos in assets/tee are cut out at this framing)
+  const PHOTO_BOX = { x: 10.3, y: 23.5, w: 378.5, h: 384.9 };
+
   // Where each print placement sits on the shirt
   const ZONES = {
     chest: { x: 222, y: 92,  w: 58,  h: 46 },   // left chest (the wearer's left)
@@ -89,6 +94,61 @@ const Shirt = (function () {
     return '';
   }
 
+  // ---- the prints on one side --------------------------------------------
+  function printsSvg(o, c, id, soft) {
+    let t = '';
+    const front = o.side === 'front';
+    // the prints for this side: a side can carry several prints, each with
+    // its own method and spot (a preset zone or a free "custom" spot)
+    const side = front ? o.front : o.back;
+    const decos = (Array.isArray(side) ? side : side ? [side] : []).filter(d => d && d.method);
+    let anyArt = false;
+    decos.forEach((deco, i) => {
+      const zone = zoneOf(deco);
+      if (!zone) return;
+      const custom = deco.place === 'custom';
+      const canDrag = custom || !!deco.art;
+      const isActive = o.handles && i === o.active;
+      t += `<g class="print${canDrag ? ' drag' : ''}${isActive ? ' active' : ''}" data-side="${o.side}" data-i="${i}">`;
+      let ink;
+      if (deco.art) {
+        anyArt = true;
+        // in a custom spot the picture fills the spot; in a preset zone it
+        // keeps its own size and offset inside the zone
+        const d = custom ? Object.assign({}, deco, { art: Object.assign({}, deco.art, { scale: 1, dx: 0, dy: 0 }) }) : deco;
+        ink = userArt(d, c, o.side, zone);
+      } else {
+        ink = art(deco.method, zone, c);
+      }
+      t += ink;
+      // On a photo: lay the shirt's folds over the print (only where there
+      // is ink), so it looks printed into the cloth, not pasted on top
+      if (o.shade) {
+        const mid = 'm' + (++uid);
+        const P = PHOTO_BOX;
+        t += `<mask id="${mid}" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="420" style="mask-type:alpha">${ink}</mask>` +
+          `<image href="${o.shade}" x="${P.x}" y="${P.y}" width="${P.w}" height="${P.h}" preserveAspectRatio="none" mask="url(#${mid})" ` +
+          `style="mix-blend-mode:multiply" pointer-events="none"/>`;
+      }
+      // On the builder stage: a dashed box shows a custom spot can be moved,
+      // with an invisible layer on top so it is easy to grab
+      if (o.handles && custom) {
+        t += `<rect class="spot-box" x="${(zone.x - 3).toFixed(1)}" y="${(zone.y - 3).toFixed(1)}" width="${(zone.w + 6).toFixed(1)}" height="${(zone.h + 6).toFixed(1)}" rx="4" ` +
+          `fill="rgba(0,0,0,0)" stroke="${isActive ? '#1436B4' : 'rgba(20,54,180,0.45)'}" stroke-width="${isActive ? 2 : 1.4}" stroke-dasharray="5 4"/>`;
+      }
+      t += `</g>`;
+    });
+    if (anyArt && !o.photo) {
+      // the folds show through the print, so it sits in the cloth
+      t += `<g clip-path="url(#${id})" style="mix-blend-mode:multiply" pointer-events="none">` +
+        `<path d="M100 142 Q 120 260 108 404 L 98 404 Z" fill="${soft}"/>` +
+        `<path d="M300 142 Q 282 260 292 404 L 302 404 Z" fill="${soft}"/>` +
+        `<path d="M150 300 Q 200 286 252 304 Q 200 296 150 300 Z" fill="${soft}"/></g>`;
+    }
+
+    return t;
+  }
+
   // ---- the shirt itself ----------------------------------------------------
   /**
    * opts: {
@@ -101,6 +161,8 @@ const Shirt = (function () {
    *          (a single print object, or null, also works)
    *   handles: true      (builder stage: show the dashed box on custom spots)
    *   active: 0          (which print is being edited, for the handles)
+   *   photo: "assets/tee/front_white.webp"  (a real photo instead of the drawing)
+   *   shade: "assets/tee/shade_front.webp"  (its folds, laid over the prints)
    *   size: "M"          (shown on the neck tag)
    *   outline: true      (draw the outline in the SVG itself, for downloads)
    * }
@@ -120,6 +182,16 @@ const Shirt = (function () {
 
     let s = `<svg viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${o.side} of the shirt">`;
     s += `<defs><clipPath id="${id}"><path d="${BODY}"/></clipPath></defs>`;
+
+    // A real photo of the blank shirt, when there is one for this colour
+    // (o.photo = the picture, o.shade = its folds, for prints to sit in)
+    if (o.photo) {
+      const P = PHOTO_BOX;
+      s += `<image href="${o.photo}" x="${P.x}" y="${P.y}" width="${P.w}" height="${P.h}" preserveAspectRatio="none"/>`;
+      s += printsSvg(o, c, id, soft);
+      s += `</svg>`;
+      return s;
+    }
 
     // body
     s += `<path d="${BODY}" fill="${c}"${o.outline ? ' stroke="rgba(0,0,0,0.3)" stroke-width="2"' : ''}/>`;
@@ -166,42 +238,7 @@ const Shirt = (function () {
 
     // (no sleeve tag: the shirts are shown plain)
 
-    // the prints for this side: a side can carry several prints, each with
-    // its own method and spot (a preset zone or a free "custom" spot)
-    const side = front ? o.front : o.back;
-    const decos = (Array.isArray(side) ? side : side ? [side] : []).filter(d => d && d.method);
-    let anyArt = false;
-    decos.forEach((deco, i) => {
-      const zone = zoneOf(deco);
-      if (!zone) return;
-      const custom = deco.place === 'custom';
-      const canDrag = custom || !!deco.art;
-      const isActive = o.handles && i === o.active;
-      s += `<g class="print${canDrag ? ' drag' : ''}${isActive ? ' active' : ''}" data-side="${o.side}" data-i="${i}">`;
-      if (deco.art) {
-        anyArt = true;
-        // in a custom spot the picture fills the spot; in a preset zone it
-        // keeps its own size and offset inside the zone
-        const d = custom ? Object.assign({}, deco, { art: Object.assign({}, deco.art, { scale: 1, dx: 0, dy: 0 }) }) : deco;
-        s += userArt(d, c, o.side, zone);
-      } else {
-        s += art(deco.method, zone, c);
-      }
-      // On the builder stage: a dashed box shows a custom spot can be moved,
-      // with an invisible layer on top so it is easy to grab
-      if (o.handles && custom) {
-        s += `<rect class="spot-box" x="${(zone.x - 3).toFixed(1)}" y="${(zone.y - 3).toFixed(1)}" width="${(zone.w + 6).toFixed(1)}" height="${(zone.h + 6).toFixed(1)}" rx="4" ` +
-          `fill="rgba(0,0,0,0)" stroke="${isActive ? '#1436B4' : 'rgba(20,54,180,0.45)'}" stroke-width="${isActive ? 2 : 1.4}" stroke-dasharray="5 4"/>`;
-      }
-      s += `</g>`;
-    });
-    if (anyArt) {
-      // the folds show through the print, so it sits in the cloth
-      s += `<g clip-path="url(#${id})" style="mix-blend-mode:multiply" pointer-events="none">` +
-        `<path d="M100 142 Q 120 260 108 404 L 98 404 Z" fill="${soft}"/>` +
-        `<path d="M300 142 Q 282 260 292 404 L 302 404 Z" fill="${soft}"/>` +
-        `<path d="M150 300 Q 200 286 252 304 Q 200 296 150 300 Z" fill="${soft}"/></g>`;
-    }
+    s += printsSvg(o, c, id, soft);
 
     s += `</svg>`;
     return s;
@@ -316,5 +353,20 @@ const Shirt = (function () {
     return s;
   }
 
-  return { draw, fabric, measured, isLight, inkFor, artBox, spotBox, clampSpot, onShirt, zones: ZONES };
+  /** Numbered tags on each print (mockups for the factory): "1", "2"… */
+  function labels(svg, list) {
+    let t = '';
+    (list || []).forEach((d, i) => {
+      let z = zoneOf(d);
+      if (!z) return;
+      // tag the picture itself when it sits inside a bigger print zone
+      if (d.art && d.place !== 'custom') z = artBox(z, d.art);
+      const x = Math.max(9, z.x - 4), y = Math.max(9, z.y - 4);
+      t += `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="8" fill="#D8022A" stroke="#fff" stroke-width="1.5"/>` +
+        `<text x="${x}" y="${y + 3.6}" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-weight="700" font-size="10" fill="#fff">${i + 1}</text></g>`;
+    });
+    return svg.replace(/<\/svg>$/, t + '</svg>');
+  }
+
+  return { draw, labels, fabric, measured, isLight, inkFor, artBox, spotBox, clampSpot, onShirt, zones: ZONES };
 })();
