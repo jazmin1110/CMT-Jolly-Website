@@ -65,7 +65,7 @@ Google Drive folder are in `assets/jolly/`.
 ## How to Add/Update Images
 
 Put new pictures in `assets/jolly/` and point to them from `content.js` (the logo and
-each product's `photo`) or `index.html` (the photos in the poster wall and Why Jolly).
+each product's `photo`) or `index.html` (the photo in Why Jolly).
 Keep photos under about 1,800 pixels wide so the page stays fast.
 
 ---
@@ -100,8 +100,7 @@ CMT-Jolly-Website/
 ├── script.js       # Functionality (don't edit unless you know JavaScript)
 ├── shirt.js        # Draws the shirts and print samples
 ├── assets/
-│   ├── jolly/      # ✅ Jolly's own photos, catalogue sheets and logo
-│   └── ...         # Credited photos (cotton, thread)
+│   └── jolly/      # ✅ Jolly's own photos, catalogue sheets and logo
 ├── content.js      # ✅ EDIT THIS FILE for all content changes
 └── README.md       # This file
 ```
@@ -122,12 +121,13 @@ Upload all files to your web hosting provider.
 
 ## Color Scheme
 
-The site uses these colors (defined in `styles.css`):
-- **Jolly red**: #D8022A
-- **Jolly blue**: #1436B4
-- **Jolly yellow**: #F8C81C
-- **Cream paper**: #FDF3E7
-- **Ink**: #1E1E1E
+The site follows Jolly's price list and catalogue posters (defined in `styles.css`):
+- **Jolly blue** #1436B4: headings
+- **Jolly red** #D8022A: buttons, prices, the logo
+- **Jolly yellow** #F8C81C: small badges only
+- **Cream paper** #FDF3E7: the page, with white rounded cards on it
+- **Ink** #1E1E1E: body text
+- Font: Poppins (Google Fonts), close to the rounded type on the posters
 
 To change colors, edit the CSS variables at the top of `styles.css`.
 

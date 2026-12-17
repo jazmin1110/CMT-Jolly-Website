@@ -9,7 +9,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -25,12 +25,12 @@
       <span id="brand-name">Jolly</span>
     </a>
     <nav class="bar-links" aria-label="Main">
-      <a href="#build">Build</a>
-      <a href="#prices">Price list</a>
+      <a href="#build">Build an order</a>
+      <a href="#prices">Prices</a>
+      <a href="#lineup">Colours</a>
       <a href="#prints">Prints</a>
-      <a href="#why">Why Jolly</a>
     </nav>
-    <a class="btn btn-ink bar-cta" href="#contact">Send an inquiry</a>
+    <a class="btn btn-red bar-cta" href="#contact">Message us</a>
   </header>
 
   <main id="main">
@@ -110,8 +110,7 @@
         <!-- RIGHT: the order slip -->
         <aside class="slip" aria-label="Your order slip">
           <div class="slip-head">
-            <span class="slip-brand">Jolly</span>
-            <span class="slip-kind">Order slip</span>
+            <span class="slip-kind">Your order</span>
           </div>
           <!-- The item being built, then the order grouped by design (filled by script.js) -->
           <div class="slip-draft" id="slip-draft"></div>
@@ -154,13 +153,6 @@
         </dl>
       </div>
 
-      <figure class="measure" aria-labelledby="measure-cap">
-        <div class="measure-shirt" id="measure-shirt"></div>
-        <figcaption id="measure-cap">
-          <span class="measure-size" id="measure-size">M</span>
-          <span id="measure-text">42 in across the chest, 27 in long.</span>
-        </figcaption>
-      </figure>
     </section>
 
     <!-- ====================================================================
@@ -201,9 +193,6 @@
         </div>
         <ul class="methods" id="methods"></ul>
       </div>
-      <figure class="prints-photo">
-        <img src="assets/wooden-spools-of-sewing-thread-in-different.jpg" width="1920" height="1440" alt="Old wooden spools of sewing thread in cream, black, grey and maroon" loading="lazy" decoding="async">
-      </figure>
     </section>
 
     <!-- ====================================================================
@@ -214,15 +203,10 @@
         <h2 id="why-title">Why Jolly</h2>
         <p class="why-statement" id="why-desc"></p>
       </div>
-      <div class="why-grid">
-        <figure class="why-photo why-photo-a">
-          <img src="assets/jolly/rail-01.jpg" width="1800" height="1013" alt="Jolly tees hanging on a rail, in Black, Gargoyle, Cork, Estate Blue, Snorkel Blue, Jolly Green, True Red, First Blush, Pastel Yellow and White" loading="lazy" decoding="async">
-        </figure>
-        <ul class="facts" id="facts"></ul>
-        <figure class="why-photo why-photo-b">
-          <img src="assets/cotton-03.jpg" width="1920" height="1440" alt="An open cotton boll on the plant, ready to pick" loading="lazy" decoding="async">
-        </figure>
-      </div>
+      <ul class="facts" id="facts"></ul>
+      <figure class="why-photo">
+        <img src="assets/jolly/rail-01.jpg" width="1800" height="1013" alt="Jolly tees hanging on a rail, in Black, Gargoyle, Cork, Estate Blue, Snorkel Blue, Jolly Green, True Red, First Blush, Pastel Yellow and White" loading="lazy" decoding="async">
+      </figure>
     </section>
 
     <!-- ====================================================================
@@ -255,32 +239,21 @@
        FOOTER (revealed under the page like a curtain)
        ====================================================================== -->
   <footer class="footer">
-    <div class="tiles">
-      <div class="tile t-statement">
+    <div class="foot-inner">
+      <div class="foot-brand">
+        <a class="wordmark" href="#build" aria-label="Jolly, back to the top"><img src="assets/jolly/logo-96.png" alt="" width="36" height="36"><span>jolly</span></a>
         <p id="footer-statement">Premium cotton tees and polos, from six pieces to thousands.</p>
-        <p class="legal">&copy; <span id="year">2026</span> <span id="copyright">Jolly Philippines. All rights reserved.</span></p>
       </div>
-      <nav class="tile t-nav" aria-label="Footer">
+      <nav class="foot-nav" aria-label="Footer">
         <a href="#build">Build an order</a>
-        <a href="#prices">Price list</a>
-        <a href="#lineup">The line-up</a>
-        <a href="#prints">Prints &amp; embroidery</a>
+        <a href="#prices">Prices</a>
+        <a href="#lineup">Colours</a>
+        <a href="#prints">Prints</a>
         <a href="#why">Why Jolly</a>
       </nav>
-      <div class="tile t-time">
-        <p>Philippines</p>
-        <p class="clock" id="clock">—</p>
-      </div>
-      <div class="tile t-social" id="footer-social">
-        <p>Follow Jolly</p>
-      </div>
-      <a class="tile t-word" href="#build"><span>Jolly</span></a>
-      <a class="tile t-go" href="#contact">
-        <span>Start an order</span>
-        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 38L38 10M16 10h22v22" /></svg>
-      </a>
+      <div class="foot-social" id="footer-social"></div>
     </div>
-    <p class="credits">Shirt photos by Jolly. Other pictures: <a href="https://commons.wikimedia.org/wiki/File:Cotton_-_%E0%B4%AA%E0%B4%B0%E0%B5%81%E0%B4%A4%E0%B5%8D%E0%B4%A4%E0%B4%BF_03.JPG">“Cotton 03”</a> by കാക്കര, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=145540914">“Wooden spools of sewing thread in different colors 7”</a> by W.carter, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; via Wikimedia Commons.</p>
+    <p class="legal">&copy; <span id="year">2026</span> <span id="copyright">Jolly Philippines. All rights reserved.</span></p>
   </footer>
 
   <!-- The ghost that follows your pointer while you drag a choice -->

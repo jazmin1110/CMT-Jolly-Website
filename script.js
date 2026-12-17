@@ -616,13 +616,9 @@
     el.faceFront.innerHTML = Shirt.draw(Object.assign({ side: 'front' }, opts));
     el.faceBack.innerHTML = Shirt.draw(Object.assign({ side: 'back' }, opts));
 
-    // Pick the backdrop colour that stands out most from the shirt
-    const rgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
-    const dist = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
-    const backdrops = ['#1436B4', '#F8C81C', '#E4032B'];
-    const stageColor = backdrops.find(b => dist(b, color) > 200) || '#F8C81C';
+    // A calm backdrop: a pale Jolly-blue tint behind light shirts, warm cream behind dark ones
+    const stageColor = Shirt.isLight(color) ? '#E6EBF8' : '#F6ECDF';
     el.drop.parentElement.style.setProperty('--stage', stageColor);
-    el.drop.parentElement.classList.toggle('on-dark', stageColor !== '#F8C81C');
 
     el.flipper.classList.toggle('flipped', flipped);
     el.showFront.setAttribute('aria-pressed', flipped ? 'false' : 'true');
@@ -730,6 +726,7 @@
     const hit = ds.filter(d => d.tier);
     const decorated = all.some(it => it.front.key !== 'plain' || it.back.key !== 'plain');
     const firstMin = Math.min.apply(null, products.map(p => (p.bulkDiscounts && p.bulkDiscounts.length ? p.bulkDiscounts[0].min : Infinity)));
+    el.items.closest('.slip').classList.toggle('is-empty', total === 0);
     el.sumPcs.textContent = total ? pcs(total) : '—';
     el.sumRetail.textContent = total ? peso(retail) : '—';
     el.sumDiscLabel.textContent = hit.length === 1
@@ -1020,15 +1017,6 @@
     const tabs = $('#price-tabs');
     tabs.innerHTML = products.map(p => `<button type="button" role="tab" data-id="${p.id}">${esc(p.shortName || p.name)}</button>`).join('');
 
-    const showMeasure = s => {
-      $('#measure-size').textContent = s.size;
-      $('#measure-text').textContent = `${s.width} in across the chest, ${s.length} in long. ${peso(s.white)} white, ${peso(s.colored)} coloured.`;
-      const max = Math.max.apply(null, prod.sizes.map(x => x.width));
-      const min = Math.min.apply(null, prod.sizes.map(x => x.width));
-      const fit = 0.78 + 0.22 * (max === min ? 1 : (s.width - min) / (max - min));
-      $('#measure-shirt').style.setProperty('--fit', fit.toFixed(3));
-    };
-
     const draw = () => {
       tabs.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', t.dataset.id === prod.id ? 'true' : 'false'));
       $('#price-sub').textContent = `${prod.name}. ${prod.gsm} GSM, ${prod.fabric}. Retail price per piece.`;
@@ -1039,16 +1027,9 @@
           `<span class="pr-name">${esc(s.size)}</span><span class="pr-desc">${s.width} × ${s.length} in</span>` +
           `<span class="pr-val">${peso(s.white)}</span><span class="pr-val pr-col">${peso(s.colored)}</span></button>`
         ).join('');
-      $('#measure-shirt').innerHTML = Shirt.measured('#F4F2EE', prod.shape);
-      showMeasure(prod.sizes.find(s => s.size === 'M') || prod.sizes[0]);
       document.querySelectorAll('.price-row').forEach(btn => {
         const s = prod.sizes.find(x => x.size === btn.dataset.size);
-        btn.addEventListener('mouseenter', () => showMeasure(s));
-        btn.addEventListener('focus', () => showMeasure(s));
-        btn.addEventListener('click', () => {
-          showMeasure(s);
-          presetBuilder({ product: prod }, 'color');
-        });
+        btn.addEventListener('click', () => presetBuilder({ product: prod }, 'color'));
       });
       $('#bulk').innerHTML =
         `<h3>Bulk discount</h3><ul>` +
@@ -1193,22 +1174,16 @@
     if (isSet(k.facebook)) links.push(`<a href="${k.facebook}" target="_blank" rel="noopener noreferrer">Facebook</a>`);
     if (isSet(k.email)) links.push(`<a href="mailto:${k.email}">${k.email}</a>`);
     social.innerHTML = links.length
-      ? `<p>Follow Jolly</p><div class="social-links">${links.join('')}</div>`
-      : `<p>Orders by inquiry</p><a class="t-mail" href="#contact">Send us your order</a>`;
+      ? links.join('')
+      : `<a href="#contact">Send us your order</a>`;
 
-    const clock = $('#clock');
-    const tick = () => {
-      clock.textContent = new Date().toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' });
-    };
-    tick();
-    setInterval(tick, 30000);
   }
 
   // ---------------------------------------------------------------------------
   // Entrances as sections scroll in
   // ---------------------------------------------------------------------------
   function initReveal() {
-    const targets = document.querySelectorAll('main > section:not(.builder) h2, main > section:not(.builder) p, .price-group, .terms, .measure, .lineup-plate, .tabs, .swatches, .cells, .swatch-big, .methods li, .prints-photo, .why-photo, .facts li, .coupon, .bulk');
+    const targets = document.querySelectorAll('main > section:not(.builder) h2, main > section:not(.builder) p, .price-group, .terms, .lineup-plate, .tabs, .swatches, .cells, .swatch-big, .methods li, .why-photo, .facts li, .coupon, .bulk');
     if (reduceMotion || !('IntersectionObserver' in window)) return;
     document.documentElement.classList.add('js-reveal');
     const io = new IntersectionObserver(entries => {
