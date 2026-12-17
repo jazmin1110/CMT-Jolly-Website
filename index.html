@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=20261217e">
+  <link rel="stylesheet" href="styles.css?v=20261217f">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -60,6 +60,8 @@
               <h2 id="step-question">Pick a shirt</h2>
               <p id="step-hint">Tap to choose. The shirt updates as you go.</p>
             </div>
+            <!-- Front / Back steps: the prints on that side (filled by script.js) -->
+            <div class="prints" id="print-list" hidden></div>
             <!-- The choices for this step (filled by script.js) -->
             <div class="options" id="options" role="listbox" aria-labelledby="step-question"></div>
             <!-- Last step: a quantity for every size (filled by script.js) -->
@@ -97,7 +99,7 @@
               </label>
               <div class="art-tools" id="art-tools" hidden>
                 <label for="art-size">Size</label>
-                <input type="range" id="art-size" min="30" max="100" step="1" value="85">
+                <input type="range" id="art-size" min="15" max="100" step="1" value="85">
                 <button type="button" class="art-remove" id="art-remove">Remove</button>
               </div>
               <button type="button" class="art-mock" id="mockup-btn">Download mockup</button>
@@ -261,8 +263,8 @@
   <!-- The ghost that follows your pointer while you drag a choice -->
   <div class="ghost" id="ghost" aria-hidden="true"></div>
 
-  <script src="content.js?v=20261217e"></script>
-  <script src="shirt.js?v=20261217e"></script>
-  <script src="script.js?v=20261217e"></script>
+  <script src="content.js?v=20261217f"></script>
+  <script src="shirt.js?v=20261217f"></script>
+  <script src="script.js?v=20261217f"></script>
 </body>
 </html>
