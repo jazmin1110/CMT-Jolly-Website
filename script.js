@@ -1143,43 +1143,50 @@
     // Form
     const form = $('#contact-form');
     const status = $('#form-status');
-    if (isSet(k.formspreeId)) form.action = 'https://formspree.io/f/' + k.formspreeId;
     form.addEventListener('submit', async e => {
       e.preventDefault();
       if (!form.checkValidity()) { status.textContent = 'Please add your name, email and order.'; form.reportValidity(); return; }
       const data = new FormData(form);
-      if (isSet(k.formspreeId)) {
+      if (data.get('botcheck')) return; // spam bot ticked the hidden box
+      const subject = 'Jolly order inquiry from ' + (data.get('name') || 'the website');
+      const openMail = () => {
+        const body = `Name: ${data.get('name')}\nEmail: ${data.get('email')}\nPhone: ${data.get('phone') || ''}\n\n${data.get('message')}`;
+        window.location.href = `mailto:${k.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      };
+      if (isSet(k.web3formsKey)) {
+        // Straight to the inbox through Web3Forms (free, no backend)
+        const btn = form.querySelector('button[type=submit]');
+        btn.disabled = true;
         status.textContent = 'Sending…';
         try {
-          const r = await fetch(form.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
-          status.textContent = r.ok ? 'Sent. We will reply with a quote.' : 'That did not go through. Please try again.';
-          if (r.ok) form.reset();
-        } catch (err) { status.textContent = 'That did not go through. Please check your connection.'; }
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 20000);
+          const r = await fetch('https://api.web3forms.com/submit', {
+            method: 'POST', signal: ctrl.signal,
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              access_key: k.web3formsKey, subject, from_name: 'Jolly website',
+              name: data.get('name'), email: data.get('email'), phone: data.get('phone') || '',
+              message: data.get('message'),
+            }),
+          });
+          clearTimeout(timer);
+          const res = await r.json().catch(() => ({}));
+          if (!r.ok || res.success === false) throw new Error(res.message || 'send failed');
+          form.reset();
+          status.textContent = "Thanks! Your order is in. We'll reply with a confirmed quote.";
+        } catch (err) {
+          console.warn('[inquiry] send failed:', err);
+          if (isSet(k.email)) { openMail(); status.textContent = "Couldn't send from here, so we opened your email app instead. You can also email " + k.email + '.'; }
+          else status.textContent = 'That did not go through. Please try again.';
+        } finally { btn.disabled = false; }
       } else if (isSet(k.email)) {
-        // Send straight to the inbox through FormSubmit (free, no backend).
-        // A plain form post, then FormSubmit sends the visitor back here with ?sent=1.
-        const add = (name, value) => {
-          let i = form.querySelector(`input[type=hidden][name="${name}"]`);
-          if (!i) { i = document.createElement('input'); i.type = 'hidden'; i.name = name; form.appendChild(i); }
-          i.value = value;
-        };
-        add('_subject', 'Jolly order inquiry from ' + (data.get('name') || 'the website'));
-        add('_template', 'table');
-        add('_captcha', 'false');
-        add('_next', location.origin + location.pathname + '?sent=1#contact');
-        form.action = 'https://formsubmit.co/' + k.email;
-        form.method = 'POST';
-        status.textContent = 'Sending…';
-        form.submit();
+        openMail();
+        status.textContent = 'Opening your email app…';
       } else {
         status.textContent = 'The inquiry form is not connected yet.';
       }
     });
-
-    if (new URLSearchParams(location.search).get('sent') === '1') {
-      status.textContent = "Thanks! Your order is in. We'll reply with a confirmed quote.";
-      history.replaceState(null, '', location.pathname + '#contact');
-    }
 
     // Footer
     $('#year').textContent = new Date().getFullYear();

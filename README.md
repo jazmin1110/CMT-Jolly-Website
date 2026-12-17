@@ -83,11 +83,11 @@ Keep photos under about 1,800 pixels wide so the page stays fast.
 
 ## How to Set Up the Contact Form
 
-The form sends straight to the `email` in `content.js` through FormSubmit (free, no account). The very first time, FormSubmit emails that inbox an "Activate Form" link: click it once. (apparel.cmt@gmail.com is already activated.) To use Formspree instead:
+With a Web3Forms key the form sends straight to the inbox; without one it opens the customer's email app.
 
-1. Go to [formspree.io](https://formspree.io) and create a free account
-2. Create a new form and copy your form ID
-3. In `content.js`, paste the ID into `formspreeId` (e.g. `"xabcdefg"`)
+1. Go to [web3forms.com](https://web3forms.com), enter the inbox email (apparel.cmt@gmail.com) and get the free access key from your email
+2. In `content.js`, paste it into `web3formsKey`
+3. In `index.html`, bump the `?v=` number on the script tags so browsers load the new file
 
 ---
 

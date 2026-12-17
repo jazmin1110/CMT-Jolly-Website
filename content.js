@@ -47,8 +47,10 @@ const SITE_CONTENT = {
     businessHours: "[YOUR BUSINESS HOURS]",
     facebook: "https://facebook.com/[YOUR-PAGE]",
     instagram: "https://instagram.com/[YOUR-HANDLE]",
-    // Get a free form ID at formspree.io, then paste it here (e.g. "xabcdefg")
-    formspreeId: "",
+    // Web3Forms access key for the email above (free at web3forms.com).
+    // With a key, the inquiry form sends straight to the inbox.
+    // Without one, it opens the customer's email app instead.
+    web3formsKey: "",
   },
 
   // ==========================================================================
