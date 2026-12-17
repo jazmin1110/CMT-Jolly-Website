@@ -1156,13 +1156,30 @@
           if (r.ok) form.reset();
         } catch (err) { status.textContent = 'That did not go through. Please check your connection.'; }
       } else if (isSet(k.email)) {
-        const body = `Name: ${data.get('name')}\nEmail: ${data.get('email')}\nPhone: ${data.get('phone') || ''}\n\n${data.get('message')}`;
-        window.location.href = `mailto:${k.email}?subject=${encodeURIComponent('Jolly order inquiry')}&body=${encodeURIComponent(body)}`;
-        status.textContent = 'Opening your email app…';
+        // Send straight to the inbox through FormSubmit (free, no backend).
+        // A plain form post, then FormSubmit sends the visitor back here with ?sent=1.
+        const add = (name, value) => {
+          let i = form.querySelector(`input[type=hidden][name="${name}"]`);
+          if (!i) { i = document.createElement('input'); i.type = 'hidden'; i.name = name; form.appendChild(i); }
+          i.value = value;
+        };
+        add('_subject', 'Jolly order inquiry from ' + (data.get('name') || 'the website'));
+        add('_template', 'table');
+        add('_captcha', 'false');
+        add('_next', location.origin + location.pathname + '?sent=1#contact');
+        form.action = 'https://formsubmit.co/' + k.email;
+        form.method = 'POST';
+        status.textContent = 'Sending…';
+        form.submit();
       } else {
         status.textContent = 'The inquiry form is not connected yet.';
       }
     });
+
+    if (new URLSearchParams(location.search).get('sent') === '1') {
+      status.textContent = "Thanks! Your order is in. We'll reply with a confirmed quote.";
+      history.replaceState(null, '', location.pathname + '#contact');
+    }
 
     // Footer
     $('#year').textContent = new Date().getFullYear();
