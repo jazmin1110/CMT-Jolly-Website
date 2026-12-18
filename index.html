@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Jolly: premium cotton tees and polos from the Philippines in eleven colours. Build your order with DTF, DTG or embroidery on the front and back, see the price per piece, and send it in.">
   <title>Jolly · Your everyday, made Jolly</title>
-  <link rel="icon" href="assets/jolly/logo-96.png">
+  <!-- Round Jolly badge for the browser tab -->
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/jolly/icon-round-32.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="assets/jolly/icon-round-96.png">
+  <link rel="apple-touch-icon" href="assets/jolly/icon-round-180.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=20261217j">
+  <link rel="stylesheet" href="styles.css?v=20261219a">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -97,6 +100,8 @@
                 <input type="file" id="art-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr">
                 <span id="art-up-text">Upload your design</span>
               </label>
+              <!-- Ready-made Jolly designs for customers without artwork -->
+              <button type="button" class="btn btn-paper art-ready" id="ready-btn">Pick a ready design</button>
               <div class="art-tools" id="art-tools" hidden>
                 <label for="art-size">Size</label>
                 <input type="range" id="art-size" min="15" max="100" step="1" value="85">
@@ -266,8 +271,8 @@
   <!-- The ghost that follows your pointer while you drag a choice -->
   <div class="ghost" id="ghost" aria-hidden="true"></div>
 
-  <script src="content.js?v=20261217j"></script>
-  <script src="shirt.js?v=20261217j"></script>
-  <script src="script.js?v=20261217j"></script>
+  <script src="content.js?v=20261219a"></script>
+  <script src="shirt.js?v=20261219a"></script>
+  <script src="script.js?v=20261219a"></script>
 </body>
 </html>

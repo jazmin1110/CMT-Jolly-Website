@@ -224,6 +224,36 @@ const SITE_CONTENT = {
   },
 
   // ==========================================================================
+  // READY DESIGNS (the "Pick a ready design" catalogue in the builder)
+  // For customers who don't have their own artwork yet.
+  //   code:  the Jolly design code (shows in the order email)
+  //   name:  the name customers see
+  //   file:  the picture in assets/designs/ (transparent WEBP)
+  //   widthMm / heightMm: the real print size
+  //   tag:   which filter it shows under (must match one in readyTags)
+  //   bestOn: "light" (dark ink, for light shirts), "dark" (light ink, for
+  //           dark shirts) or "any"
+  // To add a design: put its picture in assets/designs/ and copy a line.
+  // ==========================================================================
+  readyTags: ["Funny", "Pinoy", "Graphic"],
+  readyDesigns: [
+    { code: "JP-7",  name: "Adulting",                          file: "assets/designs/jp-7.webp",  widthMm: 230, heightMm: 297, tag: "Graphic", bestOn: "light" },
+    { code: "JP-33", name: "Beergetarian",                      file: "assets/designs/jp-33.webp", widthMm: 270, heightMm: 150, tag: "Graphic", bestOn: "dark" },
+    { code: "JP-35", name: "Snooze",                            file: "assets/designs/jp-35.webp", widthMm: 239, heightMm: 107, tag: "Graphic", bestOn: "any" },
+    { code: "JP-29", name: "Smoke",                             file: "assets/designs/jp-29.webp", widthMm: 224, heightMm: 147, tag: "Graphic", bestOn: "any" },
+    { code: "JP-30", name: "Break",                             file: "assets/designs/jp-30.webp", widthMm: 240, heightMm: 127, tag: "Graphic", bestOn: "any" },
+    { code: "JP-12", name: "Certified overthinker",             file: "assets/designs/jp-12.webp", widthMm: 260, heightMm: 113, tag: "Funny",   bestOn: "light" },
+    { code: "JP-43", name: "Overstimulated",                    file: "assets/designs/jp-43.webp", widthMm: 250, heightMm: 36,  tag: "Funny",   bestOn: "light" },
+    { code: "JP-22", name: "If you think I'm short (patience)", file: "assets/designs/jp-22.webp", widthMm: 250, heightMm: 126, tag: "Funny",   bestOn: "light" },
+    { code: "JP-18", name: "Undiagnosed (vibes)",               file: "assets/designs/jp-18.webp", widthMm: 250, heightMm: 56,  tag: "Funny",   bestOn: "light" },
+    { code: "JP-20", name: "Undiagnosed (ain't right)",         file: "assets/designs/jp-20.webp", widthMm: 250, heightMm: 83,  tag: "Funny",   bestOn: "light" },
+    { code: "JP-21", name: "Undiagnosed (the signs)",           file: "assets/designs/jp-21.webp", widthMm: 260, heightMm: 61,  tag: "Funny",   bestOn: "light" },
+    { code: "JP-11", name: "Sinigang is always the answer",     file: "assets/designs/jp-11.webp", widthMm: 260, heightMm: 105, tag: "Pinoy",   bestOn: "light" },
+    { code: "JP-19", name: "If you think I'm short (sweldo)",   file: "assets/designs/jp-19.webp", widthMm: 250, heightMm: 128, tag: "Pinoy",   bestOn: "light" },
+    { code: "JP-17", name: "Undiagnosed (pero may kutob)",      file: "assets/designs/jp-17.webp", widthMm: 250, heightMm: 59,  tag: "Pinoy",   bestOn: "light" },
+  ],
+
+  // ==========================================================================
   // FOOTER
   // ==========================================================================
   footer: {

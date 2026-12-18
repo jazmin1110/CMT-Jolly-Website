@@ -136,7 +136,8 @@
   }
   const printText = (d, long, side, prod) =>
     `${d.method.name}, ${isCustom(d) ? (long ? spotText(d, side, prod) : 'own spot') : d.place.name.toLowerCase() + (long ? ', ' + spotText(d, side, prod) : '')}` +
-    `${d.art ? (long ? ` (your design: ${d.art.name})` : ' + your design') : ''}`;
+    `${d.art ? (d.art.ready ? (long ? ` (Jolly ready design ${d.art.name})` : ` + ${d.art.ready}`)
+      : (long ? ` (your design: ${d.art.name})` : ' + your design')) : ''}`;
   // Short form for the slip and stage; the long form names the file and spot
   const decoText = (list, long, side, prod) => (!list || !list.length ? 'Plain'
     : list.map(d => printText(d, long, side, prod)).join(long ? '; ' : ' + '));
@@ -358,7 +359,9 @@
     const deco = list => {
       if (!list) return null;
       return list.map(d => {
-        if (d.art) arts[d.art.id] = { name: d.art.name, data: d.art.data, w: d.art.w, h: d.art.h };
+        if (d.art) arts[d.art.id] = d.art.ready
+          ? { name: d.art.name, ready: d.art.ready, src: d.art.src, w: d.art.w, h: d.art.h }
+          : { name: d.art.name, data: d.art.data, w: d.art.w, h: d.art.h };
         return { key: d.key, spot: d.spot || null, art: d.art ? { id: d.art.id, scale: d.art.scale, dx: d.art.dx, dy: d.art.dy } : null };
       });
     };
@@ -378,6 +381,13 @@
     const hrefs = {};
     const art = a => {
       const src = a && s.arts && s.arts[a.id];
+      if (src && src.ready && src.src) {
+        // a ready design: the picture comes from the site again
+        artId = Math.max(artId, a.id + 1);
+        const r = { id: a.id, name: src.name, ready: src.ready, src: src.src, href: src.src, data: null, w: src.w, h: src.h, scale: a.scale, dx: a.dx, dy: a.dy };
+        dataUrl(src.src).then(d => { r.data = d; }).catch(() => {});
+        return r;
+      }
       if (!src || !src.data) return null;
       if (!hrefs[a.id]) hrefs[a.id] = blobUrlFromData(src.data);
       artId = Math.max(artId, a.id + 1);
@@ -994,10 +1004,16 @@
     if (order.some(it => it.front.concat(it.back).some(isCustom))) {
       out.push('Own spots are measured on a size M and are approximate. I can send the mockup picture for the exact look.');
     }
-    const names = [];
-    order.forEach(it => it.front.concat(it.back).forEach(d => { if (d.art && !names.includes(d.art.name)) names.push(d.art.name); }));
+    const names = [], ready = [];
+    order.forEach(it => it.front.concat(it.back).forEach(d => {
+      if (!d.art) return;
+      const bucket = d.art.ready ? ready : names;
+      if (!bucket.includes(d.art.name)) bucket.push(d.art.name);
+    }));
+    if (ready.length) out.push(`Ready designs from the Jolly catalogue: ${ready.join(', ')}.`);
     out.push(names.length
       ? `Please quote the prints and embroidery. I will email my artwork: ${names.join(', ')}.`
+      : ready.length ? 'Please quote the prints and embroidery.'
       : 'Please quote the prints and embroidery. I will send the artwork.');
     return out.join('\n');
   }
@@ -1124,6 +1140,7 @@
     });
     $('#art-size').addEventListener('change', () => { renderShirt(false); renderSlip(); renderOptions(); });
     $('#art-remove').addEventListener('click', () => setArt(visibleSide(), null));
+    $('#ready-btn').addEventListener('click', openReadyCatalogue);
     // Lock ratio on: the spot goes back to the design's own shape and corners
     // keep that shape. Off: corners stretch the width and height separately.
     $('#art-lock').addEventListener('change', e => {
@@ -1254,6 +1271,83 @@
     img.setAttribute('width', b.w.toFixed(2)); img.setAttribute('height', b.h.toFixed(2));
   }
 
+  // ---------------------------------------------------------------------------
+  // Ready designs: a small catalogue of Jolly designs (content.js) for
+  // customers who don't have artwork. Picking one puts it on the shirt at its
+  // real print size; it can then be moved and resized like an upload.
+  // ---------------------------------------------------------------------------
+  const READY = C.readyDesigns || [];
+  const BEST_ON = { light: 'Best on light shirts', dark: 'Best on dark shirts', any: 'Any shirt colour' };
+  function openReadyCatalogue() {
+    if (!READY.length) return;
+    const tags = ['All'].concat(C.readyTags || []);
+    const box = document.createElement('div');
+    box.className = 'mock-view ready-view';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Ready designs');
+    const card = d => `<li data-tag="${esc(d.tag)}"><button type="button" class="ready-card" data-code="${esc(d.code)}">` +
+      `<span class="ready-art ready-${esc(d.bestOn)}"><img src="${esc(d.file)}" alt="" loading="lazy"></span>` +
+      `<span class="ready-name">${esc(d.name)}</span>` +
+      `<span class="ready-meta">${esc(d.code)} · ${(d.widthMm / 25.4).toFixed(1)} × ${(d.heightMm / 25.4).toFixed(1)} in · ${BEST_ON[d.bestOn] || ''}</span>` +
+      `</button></li>`;
+    box.innerHTML =
+      `<div class="mock-card"><div class="mock-head"><h2>Pick a ready design</h2>` +
+      `<button type="button" class="btn btn-paper" data-close>Close</button></div>` +
+      `<p class="ready-sub">No artwork yet? Tap a design to put it on your ${visibleSide()}. You can still move and resize it.</p>` +
+      `<div class="ready-tags" role="group" aria-label="Filter">${tags.map((t, i) => `<button type="button" class="chip${i ? '' : ' on'}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>` +
+      `<ul class="ready-grid">${READY.map(card).join('')}</ul></div>`;
+    document.body.appendChild(box);
+    const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    box.addEventListener('click', e => {
+      if (e.target === box || e.target.closest('[data-close]')) { close(); return; }
+      const t = e.target.closest('.ready-tags [data-tag]');
+      if (t) {
+        box.querySelectorAll('.ready-tags .chip').forEach(c => c.classList.toggle('on', c === t));
+        box.querySelectorAll('.ready-grid li').forEach(li => { li.hidden = t.dataset.tag !== 'All' && li.dataset.tag !== t.dataset.tag; });
+        return;
+      }
+      const c = e.target.closest('.ready-card');
+      if (c) { close(); pickReady(READY.find(r => r.code === c.dataset.code)); }
+    });
+    box.querySelector('[data-close]').focus();
+  }
+
+  async function pickReady(dz) {
+    if (!dz) return;
+    const side = visibleSide();
+    const status = $('#art-status');
+    let data = null;
+    try { data = await dataUrl(dz.file); } catch (e) { /* the picture still shows from its file */ }
+    const art = { id: artId++, name: `${dz.code} ${dz.name}`, ready: dz.code, src: dz.file, href: dz.file, data,
+      w: dz.widthMm, h: dz.heightMm, scale: 1, dx: 0, dy: 0 };
+    // Its real size on a size M, in shirt units (capped to the biggest spot)
+    const prod = draftProduct();
+    const wU = Math.min(100 * SPOT_UNITS, dz.widthMm / 25.4 / perUnit(prod));
+    const hU = wU * dz.heightMm / dz.widthMm;
+    let list = (draft[side] || []).slice();
+    if (!list.length) {
+      // nothing on this side yet: a DTG print in its own spot, centred.
+      // Top: about 3 in under the front neckline (6 in below HPS), or
+      // 3.5 in below HPS on the back (just under the back collar)
+      const opt = optionsFor(side).find(o => o.key === 'dtg:custom') || optionsFor(side).find(isCustom);
+      const p = makePrint(opt, null, list);
+      p.spot = { cx: CENTRE_X, cy: HPS_Y + (side === 'front' ? 6 : 3.5) / perUnitDown(prod) + hU / 2, w: wU };
+      list = [p];
+      active[side] = 0;
+      draft[side] = list;
+    } else {
+      const d = list[Math.max(0, Math.min(active[side], list.length - 1))];
+      if (isCustom(d)) { d.spot = { cx: d.spot.cx, cy: d.spot.cy, w: wU }; Shirt.clampSpot(d.spot); }
+    }
+    setArt(side, art);
+    // a gentle tip when the design and the shirt colour don't go together
+    const light = Shirt.isLight(draftColor().hex);
+    status.textContent = dz.bestOn === 'light' && !light ? `Tip: ${dz.name} is made for light shirts.`
+      : dz.bestOn === 'dark' && light ? `Tip: ${dz.name} is made for dark shirts.` : '';
+  }
+
   // A file on this site as a data: link (for pictures made from an SVG)
   function dataUrl(url) {
     return fetch(url).then(r => r.blob()).then(b => new Promise((res, rej) => {
@@ -1334,7 +1428,7 @@
     const side = list => (list || []).map(d => [
       d.key,
       d.spot ? [Math.round(d.spot.cx), Math.round(d.spot.cy), Math.round(d.spot.w)].concat(d.spot.h ? [Math.round(d.spot.h)] : []) : 0,
-      d.art ? [r2(d.art.w / d.art.h), r2(d.art.scale), r2(d.art.dx), r2(d.art.dy), String(d.art.name).slice(0, 40)] : 0,
+      d.art ? [r2(d.art.w / d.art.h), r2(d.art.scale), r2(d.art.dx), r2(d.art.dy), String(d.art.name).slice(0, 40)].concat(d.art.ready ? [d.art.ready] : []) : 0,
     ]);
     const code = b64(JSON.stringify({ p: product.id, c: color.name, f: side(front), b: side(back) }));
     return location.origin + location.pathname + '?mock=' + code;
@@ -1359,6 +1453,9 @@
       if (Array.isArray(x[2])) {
         const ratio = Math.max(0.1, Math.min(10, +x[2][0] || 1));
         p.art = { id: -1, name: String(x[2][4] || 'design'), href: DESIGN_BOX, data: DESIGN_BOX, w: ratio * 100, h: 100, scale: +x[2][1] || 1, dx: +x[2][2] || 0, dy: +x[2][3] || 0 };
+        // a ready design from the catalogue: show the real picture
+        const rd = x[2][5] && READY.find(r => r.code === x[2][5]);
+        if (rd) Object.assign(p.art, { ready: rd.code, src: rd.file, href: rd.file, data: rd.file });
       }
       if (isCustom(opt)) p.spot = Shirt.clampSpot(Array.isArray(x[1]) ? Object.assign({ cx: +x[1][0], cy: +x[1][1], w: +x[1][2] || 60 }, +x[1][3] > 0 ? { h: +x[1][3] } : {}) : freeSpot());
       return p;
