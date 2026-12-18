@@ -115,7 +115,8 @@ const Shirt = (function () {
         anyArt = true;
         // in a custom spot the picture fills the spot; in a preset zone it
         // keeps its own size and offset inside the zone
-        const d = custom ? Object.assign({}, deco, { art: Object.assign({}, deco.art, { scale: 1, dx: 0, dy: 0 }) }) : deco;
+        // (with Lock ratio off the spot can be any shape, so the picture stretches to it)
+        const d = custom ? Object.assign({}, deco, { art: Object.assign({}, deco.art, { scale: 1, dx: 0, dy: 0, w: zone.w, h: zone.h }) }) : deco;
         ink = userArt(d, c, o.side, zone);
       } else {
         ink = art(deco.method, zone, c);
@@ -278,7 +279,8 @@ const Shirt = (function () {
 
   function spotBox(spot, a) {
     const ratio = a && a.w && a.h ? a.w / a.h : 1.25;
-    const w = spot.w, h = w / ratio;
+    // spot.h is only set when "Lock ratio" is off (the box can be any shape)
+    const w = spot.w, h = spot.h || w / ratio;
     return { x: spot.cx - w / 2, y: spot.cy - h / 2, w, h };
   }
   // The shirt outline as points (sleeves included), to keep spots on it
