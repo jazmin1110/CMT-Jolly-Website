@@ -46,8 +46,8 @@ const Shirt = (function () {
     nape:  { x: 156, y: 62,  w: 88,  h: 46 },   // upper back, under the collar
     back:  { x: 122, y: 88,  w: 156, h: 150 },  // full back
     // side views (photos only)
-    sleeve:        { x: 215, y: 110, w: 70,  h: 60 },  // tee, left sleeve
-    'polo-sleeve': { x: 200, y: 115, w: 55,  h: 50 },  // polo, left sleeve
+    sleeve:        { x: 178, y: 105, w: 66,  h: 56 },  // tee, left sleeve
+    'polo-sleeve': { x: 188, y: 115, w: 55,  h: 50 },  // polo, left sleeve
     // the cap (embroidery)
     'cap-front':   { x: 135, y: 150, w: 130, h: 65 },  // front panels
     'cap-back':    { x: 160, y: 195, w: 80,  h: 40 },  // above the strap
@@ -56,6 +56,13 @@ const Shirt = (function () {
     'tote-front':  { x: 105, y: 230, w: 190, h: 150 },
     'tote-back':   { x: 105, y: 230, w: 190, h: 150 },
   };
+  // The right side view is the left side photo flipped, so its spots are
+  // the left ones mirrored: "sleeve-r", "polo-sleeve-r", "cap-side-r"
+  const mirrorX = (x, w) => 400 - x - w;
+  ['sleeve', 'polo-sleeve', 'cap-side'].forEach(k => {
+    const z = ZONES[k];
+    ZONES[k + '-r'] = { x: mirrorX(z.x, z.w), y: z.y, w: z.w, h: z.h };
+  });
 
   // ---- print artwork, drawn inside a box -----------------------------------
   function art(method, box, shirtHex) {
@@ -110,8 +117,8 @@ const Shirt = (function () {
     // the prints for this side (front, back or side view): a side can carry
     // several prints, each with its own method and spot (a preset zone or a
     // free "custom" spot)
-    // (the side view's prints come as sidePrints: o.side is the view's name)
-    const side = o.side === 'side' ? o.sidePrints : o[o.side];
+    // (the side views' prints come as sidePrints / rightPrints: o.side is the view's name)
+    const side = o.side === 'side' ? o.sidePrints : o.side === 'right' ? o.rightPrints : o[o.side];
     const decos = (Array.isArray(side) ? side : side ? [side] : []).filter(d => d && d.method);
     let anyArt = false;
     decos.forEach((deco, i) => {
@@ -139,8 +146,9 @@ const Shirt = (function () {
         const mid = 'm' + (++uid);
         const P = PHOTO_BOX;
         t += `<mask id="${mid}" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="420" style="mask-type:alpha">${ink}</mask>` +
-          `<image href="${o.shade}" x="${P.x}" y="${P.y}" width="${P.w}" height="${P.h}" preserveAspectRatio="none" mask="url(#${mid})" ` +
-          `style="mix-blend-mode:multiply" pointer-events="none"/>`;
+          // (the mask sits on a group, so a flipped shade still lines up with the ink)
+          `<g mask="url(#${mid})" style="mix-blend-mode:multiply" pointer-events="none">` +
+          `<image href="${o.shade}" x="${P.x}" y="${P.y}" width="${P.w}" height="${P.h}" preserveAspectRatio="none"${o.mirror ? ' transform="translate(400 0) scale(-1 1)"' : ''}/></g>`;
       }
       // On the builder stage: a dashed box shows a custom spot can be moved,
       // with an invisible layer on top so it is easy to grab
@@ -167,8 +175,8 @@ const Shirt = (function () {
    * opts: {
    *   shape: "tee" | "vneck" | "polo",
    *   color: "#hex",
-   *   side: "front" | "back" | "side"   (which view to draw)
-   *   sidePrints: the prints on the side view (same form as front/back)
+   *   side: "front" | "back" | "side" | "right"   (which view; "side" = left)
+   *   sidePrints / rightPrints: the prints on the left / right side views
    *   front: a list of prints, e.g. [{ method: "dtf", place: "chest" },
    *          { method: "dtg", place: "custom", spot: { cx, cy, w } }]
    *   back:  the same, with place "nape" | "back" | "custom"
@@ -202,7 +210,8 @@ const Shirt = (function () {
     // (o.photo = the picture, o.shade = its folds, for prints to sit in)
     if (o.photo) {
       const P = PHOTO_BOX;
-      s += `<image href="${o.photo}" x="${P.x}" y="${P.y}" width="${P.w}" height="${P.h}" preserveAspectRatio="none"/>`;
+      // o.mirror: the right side view, drawn from the left side photo flipped
+      s += `<image href="${o.photo}" x="${P.x}" y="${P.y}" width="${P.w}" height="${P.h}" preserveAspectRatio="none"${o.mirror ? ' transform="translate(400 0) scale(-1 1)"' : ''}/>`;
       s += printsSvg(o, c, id, soft);
       s += `</svg>`;
       return s;
@@ -311,6 +320,10 @@ const Shirt = (function () {
     'tote:front': [[193.7,27.1],[177.8,37.1],[157.4,71.9],[127.6,180.6],[55.1,188.8],[71.0,373.5],[85.9,405.2],[312.7,405.2],[333.6,352.7],[344.0,188.3],[271.1,180.6],[236.7,60.6],[219.0,33.9]],
     'tote:back': [[192.3,27.1],[175.6,38.4],[155.2,76.0],[128.0,180.6],[55.1,188.3],[69.6,368.0],[86.4,405.2],[313.2,405.2],[333.6,351.7],[344.0,188.8],[271.5,180.6],[237.6,63.8],[216.8,33.0]],
   };
+  // (the right side: the left side outline, mirrored)
+  Object.keys(OUTLINES).filter(k => k.endsWith(':side')).forEach(k => {
+    OUTLINES[k.replace(':side', ':right')] = OUTLINES[k].map(([x, y]) => [400 - x, y]);
+  });
   const outlineFor = (shape, side) => OUTLINES[`${shape}:${side}`] || OUTLINE;
   // Is a point on the item? (shape/side pick the outline; default: the tee)
   function onShirt(x, y, shape, side) {

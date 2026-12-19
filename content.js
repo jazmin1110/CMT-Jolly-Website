@@ -116,7 +116,7 @@ const SITE_CONTENT = {
       // 225 units across the chest
       scale: { hps: 44.7, downUnits: 326, acrossUnits: 225 },
       // The polo sleeve sits in a different spot on its side photo
-      placements: { side: [{ id: "polo-sleeve", name: "Left sleeve" }] },
+      placements: { side: [{ id: "polo-sleeve", name: "Left sleeve" }], right: [{ id: "polo-sleeve-r", name: "Right sleeve" }] },
       gsm: 235,
       fabric: "100% premium compact siro cotton pique",
       features: [
@@ -175,6 +175,7 @@ const SITE_CONTENT = {
         front: [{ id: "cap-front", name: "Front panel" }],
         back: [{ id: "cap-back", name: "Back, above the strap" }],
         side: [{ id: "cap-side", name: "Left side" }],
+        right: [{ id: "cap-side-r", name: "Right side" }],
       },
       sizes: [
         { size: "One size", note: "Adjustable strap", white: null, colored: null },
@@ -272,6 +273,9 @@ const SITE_CONTENT = {
       side: [
         { id: "sleeve", name: "Left sleeve" },
       ],
+      right: [
+        { id: "sleeve-r", name: "Right sleeve" },
+      ],
     },
   },
 
@@ -314,6 +318,7 @@ const SITE_CONTENT = {
   embroideryText: {
     maxChars: 24,
     note: "Embroidered in one thread colour. Extra lines or colours: tell us in the message and we include them in the quote.",
+    printNote: "Printed in one ink colour. Extra lines or colours: tell us in the message and we include them in the quote.",
     fonts: [
       { name: "Block",      family: "Archivo Black",    weight: 400 },
       { name: "Varsity",    family: "Graduate",         weight: 400 },

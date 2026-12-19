@@ -298,9 +298,10 @@ main > section.builder { padding-top: clamp(28px, 4vw, 48px); padding-bottom: cl
 .face-back { transform: rotateY(180deg); }
 /* The side view (sleeve / side panel): fades in over the front */
 .face { transition: opacity .35s var(--ease); }
-.face-side { opacity: 0; pointer-events: none; }
-.flipper.sided .face-side { opacity: 1; pointer-events: auto; }
-.flipper.sided .face-front, .flipper.sided .face-back { opacity: 0; pointer-events: none; }
+.face-side, .face-right { opacity: 0; pointer-events: none; }
+.flipper.sided .face-side, .flipper.righted .face-right { opacity: 1; pointer-events: auto; }
+.flipper.sided .face-front, .flipper.sided .face-back,
+.flipper.righted .face-front, .flipper.righted .face-back { opacity: 0; pointer-events: none; }
 .face svg > path:first-of-type { stroke: rgba(0, 0, 0, .25); stroke-width: 2; }
 .shirt-drop.pop .flipper { animation: pop .45s var(--ease); }
 @keyframes pop { 0% { scale: 1; } 40% { scale: 1.04; } 100% { scale: 1; } }
@@ -338,9 +339,9 @@ main > section.builder { padding-top: clamp(28px, 4vw, 48px); padding-bottom: cl
 .user-art image { cursor: grab; }
 .shirt-drop.moving-art, .shirt-drop.moving-art .user-art image { cursor: grabbing; }
 .shirt-drop { touch-action: pan-y; }
-.face-front .user-art[data-side="front"], .face-back .user-art[data-side="back"], .face-side .user-art[data-side="side"] { pointer-events: auto; }
+.face-front .user-art[data-side="front"], .face-back .user-art[data-side="back"], .face-side .user-art[data-side="side"], .face-right .user-art[data-side="right"] { pointer-events: auto; }
 /* Prints on the shirt: tap to pick, drag to move (custom spots, own artwork) */
-.face-front .print[data-side="front"], .face-back .print[data-side="back"], .face-side .print[data-side="side"] { pointer-events: auto; cursor: pointer; }
+.face-front .print[data-side="front"], .face-back .print[data-side="back"], .face-side .print[data-side="side"], .face-right .print[data-side="right"] { pointer-events: auto; cursor: pointer; }
 .print.drag { touch-action: none; cursor: grab; }
 .shirt-drop.moving-art .print.drag { cursor: grabbing; }
 
@@ -766,6 +767,7 @@ main > section.why > * { margin: 0; max-width: none; }
 .et-input { margin-top: 6px; width: 100%; max-width: 420px; padding: 10px 14px; border-radius: var(--radius-sm); border: 2px solid rgba(20,54,180,.2); font: inherit; font-size: 1.125rem; }
 .et-input:focus { outline: none; border-color: var(--blue); }
 .et-fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
+.et-methods { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .et-font { padding: 10px 8px; border-radius: var(--radius-sm); background: var(--card); box-shadow: inset 0 0 0 1px rgba(20,54,180,.12); font-size: 1.125rem; color: var(--ink); }
 .et-font.on { box-shadow: inset 0 0 0 2px var(--blue); background: var(--blue-tint); }
 .et-threads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
