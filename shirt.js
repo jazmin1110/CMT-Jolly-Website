@@ -45,6 +45,16 @@ const Shirt = (function () {
     front: { x: 128, y: 104, w: 144, h: 136 },  // full front
     nape:  { x: 156, y: 62,  w: 88,  h: 46 },   // upper back, under the collar
     back:  { x: 122, y: 88,  w: 156, h: 150 },  // full back
+    // side views (photos only)
+    sleeve:        { x: 215, y: 110, w: 70,  h: 60 },  // tee, left sleeve
+    'polo-sleeve': { x: 200, y: 115, w: 55,  h: 50 },  // polo, left sleeve
+    // the cap (embroidery)
+    'cap-front':   { x: 135, y: 150, w: 130, h: 65 },  // front panels
+    'cap-back':    { x: 160, y: 195, w: 80,  h: 40 },  // above the strap
+    'cap-side':    { x: 235, y: 170, w: 60,  h: 55 },  // left side panel
+    // the tote bag
+    'tote-front':  { x: 105, y: 230, w: 190, h: 150 },
+    'tote-back':   { x: 105, y: 230, w: 190, h: 150 },
   };
 
   // ---- print artwork, drawn inside a box -----------------------------------
@@ -97,10 +107,11 @@ const Shirt = (function () {
   // ---- the prints on one side --------------------------------------------
   function printsSvg(o, c, id, soft) {
     let t = '';
-    const front = o.side === 'front';
-    // the prints for this side: a side can carry several prints, each with
-    // its own method and spot (a preset zone or a free "custom" spot)
-    const side = front ? o.front : o.back;
+    // the prints for this side (front, back or side view): a side can carry
+    // several prints, each with its own method and spot (a preset zone or a
+    // free "custom" spot)
+    // (the side view's prints come as sidePrints: o.side is the view's name)
+    const side = o.side === 'side' ? o.sidePrints : o[o.side];
     const decos = (Array.isArray(side) ? side : side ? [side] : []).filter(d => d && d.method);
     let anyArt = false;
     decos.forEach((deco, i) => {
@@ -156,7 +167,8 @@ const Shirt = (function () {
    * opts: {
    *   shape: "tee" | "vneck" | "polo",
    *   color: "#hex",
-   *   side: "front" | "back",
+   *   side: "front" | "back" | "side"   (which view to draw)
+   *   sidePrints: the prints on the side view (same form as front/back)
    *   front: a list of prints, e.g. [{ method: "dtf", place: "chest" },
    *          { method: "dtg", place: "custom", spot: { cx, cy, w } }]
    *   back:  the same, with place "nape" | "back" | "custom"
@@ -183,7 +195,7 @@ const Shirt = (function () {
     const stitch = isLight(c) ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.22)';
     const front = o.side === 'front';
 
-    let s = `<svg viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${o.side} of the shirt">`;
+    let s = `<svg viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${o.side} view">`;
     s += `<defs><clipPath id="${id}"><path d="${BODY}"/></clipPath></defs>`;
 
     // A real photo of the blank shirt, when there is one for this colour
@@ -286,21 +298,41 @@ const Shirt = (function () {
   // The shirt outline as points (sleeves included), to keep spots on it
   const OUTLINE = [[165, 30], [200, 46], [235, 30], [272, 40], [372, 104], [338, 166], [300, 142],
     [302, 404], [200, 410], [98, 404], [100, 142], [62, 166], [28, 104], [128, 40]];
-  function onShirt(x, y) {
+  // Outlines of the product photos, traced from the pictures
+  // (key "shape:side"; generated with the photos, do not edit by hand)
+  const OUTLINES = {
+    'polo:front': [[92.2,63.3],[20.3,137.6],[65.1,189.2],[87.7,181.1],[83.2,368.9],[315.9,369.4],[310.5,181.1],[333.6,189.2],[378.4,139.4],[306.9,63.3],[249.8,42.1],[233.1,24.0],[165.6,24.0],[149.3,42.1]],
+    'polo:back': [[92.7,63.3],[20.3,138.0],[65.1,189.2],[87.7,181.1],[83.2,368.9],[315.9,369.4],[310.5,181.5],[333.6,189.2],[378.4,139.4],[306.9,63.3],[250.3,43.0],[233.5,24.0],[166.5,24.0],[148.4,43.0]],
+    'polo:side': [[176.5,38.4],[150.7,84.6],[141.6,124.5],[134.4,353.1],[145.7,363.1],[189.6,369.9],[194.6,349.9],[199.6,370.3],[243.5,363.5],[264.7,350.4],[255.2,148.9],[245.3,110.0],[244.8,85.1],[196.4,44.3]],
+    'tee:side': [[231.2,24.0],[203.6,30.3],[164.7,59.3],[133.9,132.6],[125.8,383.4],[141.1,397.0],[158.3,402.5],[228.5,403.8],[258.9,397.9],[273.3,388.9],[265.7,104.1],[256.6,63.8]],
+    'cap:front': [[286.5,130.8],[255.7,110.4],[212.2,101.4],[198.6,93.2],[187.8,100.9],[140.7,111.3],[103.1,139.4],[80.9,182.0],[70.5,253.0],[80.9,258.9],[78.7,313.7],[87.7,335.9],[109.0,338.6],[195.5,320.1],[237.6,324.1],[292.4,339.1],[312.3,332.7],[319.1,308.3],[316.4,259.4],[328.6,252.6],[325.4,213.7],[314.5,172.9]],
+    'cap:back': [[137.1,117.7],[101.3,147.1],[79.6,192.4],[71.4,231.8],[70.1,271.2],[83.6,297.0],[132.5,321.9],[240.3,330.9],[252.5,322.3],[293.3,311.0],[319.5,292.0],[329.9,268.9],[325.4,215.0],[311.8,170.6],[284.2,131.7],[257.0,115.4],[202.7,100.5]],
+    'cap:side': [[377.0,212.8],[362.1,179.2],[341.3,154.8],[313.2,136.7],[256.6,115.4],[250.7,120.8],[195.9,125.8],[168.3,137.6],[132.1,171.5],[99.9,230.4],[22.1,251.7],[15.7,264.8],[33.8,298.3],[70.5,315.1],[126.7,309.2],[194.6,283.8],[290.6,300.1],[353.5,299.2],[381.6,285.6],[383.4,265.7],[369.8,257.6]],
+    'tote:front': [[193.7,27.1],[177.8,37.1],[157.4,71.9],[127.6,180.6],[55.1,188.8],[71.0,373.5],[85.9,405.2],[312.7,405.2],[333.6,352.7],[344.0,188.3],[271.1,180.6],[236.7,60.6],[219.0,33.9]],
+    'tote:back': [[192.3,27.1],[175.6,38.4],[155.2,76.0],[128.0,180.6],[55.1,188.3],[69.6,368.0],[86.4,405.2],[313.2,405.2],[333.6,351.7],[344.0,188.8],[271.5,180.6],[237.6,63.8],[216.8,33.0]],
+  };
+  const outlineFor = (shape, side) => OUTLINES[`${shape}:${side}`] || OUTLINE;
+  // Is a point on the item? (shape/side pick the outline; default: the tee)
+  function onShirt(x, y, shape, side) {
+    const poly = shape ? outlineFor(shape, side) : OUTLINE;
     let inside = false;
-    for (let i = 0, j = OUTLINE.length - 1; i < OUTLINE.length; j = i++) {
-      const [xi, yi] = OUTLINE[i], [xj, yj] = OUTLINE[j];
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
       if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
     }
     return inside;
   }
   // Keep a spot's centre on the shirt: if it is off, pull it back toward
   // the middle of the body until it is on
-  function clampSpot(spot) {
+  function clampSpot(spot, shape, side) {
+    // pull toward the middle of the item (the average of its outline)
+    const poly = shape ? outlineFor(shape, side) : OUTLINE;
+    const mx = poly === OUTLINE ? 200 : poly.reduce((a, p) => a + p[0], 0) / poly.length;
+    const my = poly === OUTLINE ? 240 : poly.reduce((a, p) => a + p[1], 0) / poly.length;
     let n = 0;
-    while (!onShirt(spot.cx, spot.cy) && n++ < 60) {
-      spot.cx += (200 - spot.cx) * 0.08;
-      spot.cy += (240 - spot.cy) * 0.08;
+    while (!onShirt(spot.cx, spot.cy, shape, side) && n++ < 60) {
+      spot.cx += (mx - spot.cx) * 0.08;
+      spot.cy += (my - spot.cy) * 0.08;
     }
     return spot;
   }

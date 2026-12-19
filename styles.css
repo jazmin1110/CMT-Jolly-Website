@@ -296,6 +296,11 @@ main > section.builder { padding-top: clamp(28px, 4vw, 48px); padding-bottom: cl
 .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .face svg { width: 100%; height: 100%; }
 .face-back { transform: rotateY(180deg); }
+/* The side view (sleeve / side panel): fades in over the front */
+.face { transition: opacity .35s var(--ease); }
+.face-side { opacity: 0; pointer-events: none; }
+.flipper.sided .face-side { opacity: 1; pointer-events: auto; }
+.flipper.sided .face-front, .flipper.sided .face-back { opacity: 0; pointer-events: none; }
 .face svg > path:first-of-type { stroke: rgba(0, 0, 0, .25); stroke-width: 2; }
 .shirt-drop.pop .flipper { animation: pop .45s var(--ease); }
 @keyframes pop { 0% { scale: 1; } 40% { scale: 1.04; } 100% { scale: 1; } }
@@ -333,9 +338,9 @@ main > section.builder { padding-top: clamp(28px, 4vw, 48px); padding-bottom: cl
 .user-art image { cursor: grab; }
 .shirt-drop.moving-art, .shirt-drop.moving-art .user-art image { cursor: grabbing; }
 .shirt-drop { touch-action: pan-y; }
-.face-front .user-art[data-side="front"], .face-back .user-art[data-side="back"] { pointer-events: auto; }
+.face-front .user-art[data-side="front"], .face-back .user-art[data-side="back"], .face-side .user-art[data-side="side"] { pointer-events: auto; }
 /* Prints on the shirt: tap to pick, drag to move (custom spots, own artwork) */
-.face-front .print[data-side="front"], .face-back .print[data-side="back"] { pointer-events: auto; cursor: pointer; }
+.face-front .print[data-side="front"], .face-back .print[data-side="back"], .face-side .print[data-side="side"] { pointer-events: auto; cursor: pointer; }
 .print.drag { touch-action: none; cursor: grab; }
 .shirt-drop.moving-art .print.drag { cursor: grabbing; }
 

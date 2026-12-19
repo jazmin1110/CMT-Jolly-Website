@@ -69,6 +69,9 @@ const SITE_CONTENT = {
       // back_<colour>.webp, colour names written like "turtle-dove"). Leave ""
       // to use the drawing instead.
       photos: "assets/tee",
+      // Which sides can be decorated: "side" adds the Side step (left sleeve)
+      // and a side view (side_<colour>.webp photos)
+      views: ["front", "back", "side"],
       gsm: 195,
       fabric: "100% premium compact siro cotton, single jersey, seamless tubular body",
       features: [
@@ -106,6 +109,14 @@ const SITE_CONTENT = {
       shortName: "Pique polo",
       line: "Classics",
       shape: "polo",
+      photos: "assets/polo",
+      views: ["front", "back", "side"],
+      // How the polo photos are framed, for the measurements (you should not
+      // need to change this): shoulder top at y 44.7, 326 units to the hem,
+      // 225 units across the chest
+      scale: { hps: 44.7, downUnits: 326, acrossUnits: 225 },
+      // The polo sleeve sits in a different spot on its side photo
+      placements: { side: [{ id: "polo-sleeve", name: "Left sleeve" }] },
       gsm: 235,
       fabric: "100% premium compact siro cotton pique",
       features: [
@@ -137,6 +148,68 @@ const SITE_CONTENT = {
       // List the polo's colours here when there is a polo colour card. [] = every colour.
       colors: [],
     },
+    {
+      // A plain cap like the Ducks cap, for embroidery.
+      // PRICE NOT SET YET: white/colored null = "price on request" (quoted).
+      // Put the peso prices in when they are set.
+      id: "cap",
+      name: "Plain Dad Cap",
+      shortName: "Cap",
+      line: "Accessories",
+      shape: "cap",
+      photos: "assets/cap",
+      views: ["front", "back", "side"],
+      sideLabel: "left side of the cap",
+      fabric: "plain cotton twill dad cap, 6 panels, curved brim, adjustable strap",
+      features: [
+        "Embroidery on the front, the back (above the strap) or the side",
+        "Low profile, soft crown, curved brim",
+        "Adjustable strap with a metal buckle, one size fits most",
+      ],
+      photo: "",
+      // About 7.5 in across the front of the cap on the photo (for the
+      // measurements under the cap; approximate)
+      scale: { inPerUnit: 0.0288 },
+      methods: ["embroidery"],
+      placements: {
+        front: [{ id: "cap-front", name: "Front panel" }],
+        back: [{ id: "cap-back", name: "Back, above the strap" }],
+        side: [{ id: "cap-side", name: "Left side" }],
+      },
+      sizes: [
+        { size: "One size", note: "Adjustable strap", white: null, colored: null },
+      ],
+      // Colours for now (more later); names from the colour lists below
+      colors: ["White", "Black", "Navy", "Dark Green", "Dark Red"],
+    },
+    {
+      // A plain canvas tote like the Ducks tote, for printing or embroidery.
+      // PRICE NOT SET YET (null = "price on request").
+      id: "tote",
+      name: "Plain Canvas Tote Bag",
+      shortName: "Tote bag",
+      line: "Accessories",
+      shape: "tote",
+      photos: "assets/tote",
+      views: ["front", "back"],
+      fabric: "plain cotton canvas tote with long shoulder handles and a flat base",
+      features: [
+        "Print or embroider the front, the back, or both",
+        "Sturdy canvas, reinforced handles",
+      ],
+      photo: "",
+      // The bag is taken as about 15 in wide on the photo (approximate;
+      // change when the real size is known). Measured down from the top edge.
+      scale: { inPerUnit: 0.0484, top: 181, from: "the top of the bag" },
+      placements: {
+        front: [{ id: "tote-front", name: "Centre front" }],
+        back: [{ id: "tote-back", name: "Centre back" }],
+      },
+      sizes: [
+        { size: "One size", note: "Standard tote", white: null, colored: null },
+      ],
+      colors: ["White", "Black", "Navy", "Dark Green", "Dark Red"],
+    },
   ],
 
   // Payment terms are not on the Drive price lists yet. Add them here when
@@ -163,6 +236,13 @@ const SITE_CONTENT = {
     { name: "Jolly Green",   hex: "#0B6B2C" },
     { name: "Black",         hex: "#161517" },
   ],
+  // Extra colours that only some items come in (caps and totes for now).
+  // An item lists the colours it has in its own "colors".
+  extraColors: [
+    { name: "Navy",       hex: "#212842" },
+    { name: "Dark Green", hex: "#1E3E2C" },
+    { name: "Dark Red",   hex: "#681A22" },
+  ],
 
   // ==========================================================================
   // CUSTOM PRINTS & EMBROIDERY
@@ -188,6 +268,9 @@ const SITE_CONTENT = {
       back: [
         { id: "nape", name: "Upper back" },
         { id: "back", name: "Full back" },
+      ],
+      side: [
+        { id: "sleeve", name: "Left sleeve" },
       ],
     },
   },
