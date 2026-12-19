@@ -196,7 +196,7 @@ const SITE_CONTENT = {
       views: ["front", "back"],
       fabric: "natural cotton canvas tote with coloured handles and base",
       features: [
-        "Natural canvas body with a front pocket; handles and base in the colour you pick",
+        "Natural canvas body with a front pocket between the handles; and base in the colour you pick",
         "Print or embroider the front, the back, or both",
       ],
       colorQuestion: "Pick the handle and base colour",
