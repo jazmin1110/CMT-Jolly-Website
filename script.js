@@ -271,6 +271,9 @@
 
   const draftProduct = () => draft.product || products[0];
   const draftColor = () => draft.color || colorsFor(draftProduct())[0];
+  // The colour a print sits on: the item's colour, or its own body colour
+  // when the colour picked is only the trim (the tote: natural canvas)
+  const printHex = () => draftProduct().bodyColor || draftColor().hex;
   const piecesOf = it => Object.values(it.sizes).reduce((a, b) => a + (b || 0), 0);
   // (an item with no price yet counts as 0 here and shows "To quote")
   const retailOf = it => it.product.sizes.reduce((sum, s) => sum + (it.sizes[s.size] || 0) * (unitPrice(s, it.color) || 0), 0);
@@ -335,8 +338,9 @@
     {
       key: 'color',
       label: 'Colour',
-      question: 'Pick a colour',
-      hint: 'Coloured shirts cost a little more than white.',
+      // an item can word this itself (the tote: the colour is its handles and base)
+      question: () => draftProduct().colorQuestion || 'Pick a colour',
+      hint: () => draftProduct().colorHint || 'Coloured shirts cost a little more than white.',
       items: () => colorsFor(draftProduct()).map(c => ({
         value: c,
         plate: Shirt.draw(Object.assign(look(draftProduct(), c), { front: decoDraw(draft.front) })),
@@ -719,8 +723,10 @@
   function renderStepCard() {
     const step = STEPS[stepIndex];
     const showNotice = notice && stepIndex === 0;
-    el.question.textContent = step.question;
-    el.hint.textContent = showNotice ? notice : step.hint;
+    // (a question or hint can be a function: it can depend on the item)
+    const val = v => (typeof v === 'function' ? v() : v);
+    el.question.textContent = val(step.question);
+    el.hint.textContent = showNotice ? notice : val(step.hint);
     el.hint.classList.toggle('notice', !!showNotice);
     el.steps.innerHTML = STEPS.map((s, i) => {
       const v = stepValue(s.key);
@@ -1135,7 +1141,7 @@
       ['side', 'right'].forEach(s => { if (g[s].length) out.push(`  ${SIDE_NAME[s]}: ${decoText(g[s], true, s, prod)}`); });
       if (printsOf(g).length) out.push(`  Mockup with the placements: ${mockupLink(prod, g.items[0].color, g.front, g.back, g.side, g.right)}`);
       g.items.forEach(it => {
-        out.push(`  - ${it.product.name}, ${it.color.name}: ${sizeLine(it)} (${pcs(piecesOf(it))} pcs, ${hasPrice(it.product) ? peso(retailOf(it)) : 'price to quote'})`);
+        out.push(`  - ${it.product.name}, ${it.color.name}${it.product.colorWord ? ' ' + it.product.colorWord : ''}: ${sizeLine(it)} (${pcs(piecesOf(it))} pcs, ${hasPrice(it.product) ? peso(retailOf(it)) : 'price to quote'})`);
       });
       out.push('');
     });
@@ -1551,7 +1557,7 @@
       if (!ET) return;
       const text = ($('#et-text').value || '').trim();
       const out = $('#et-preview');
-      out.style.background = draftColor().hex;
+      out.style.background = printHex();
       if (!text) { out.innerHTML = '<span>Type your text above</span>'; made = null; return; }
       const n = ++seq;
       const a = await textArt(text, ET.fonts[font], ET.threads[thread], tmethod === 'embroidery');
@@ -1622,7 +1628,7 @@
       w: dz.widthMm, h: dz.heightMm, scale: 1, dx: 0, dy: 0 };
     placeDesign(art, dz.widthMm, dz.heightMm, dz.kind === 'embroidery' ? 'embroidery' : 'dtg');
     // a gentle tip when the design and the shirt colour don't go together
-    const light = Shirt.isLight(draftColor().hex);
+    const light = Shirt.isLight(printHex());
     $('#art-status').textContent = dz.bestOn === 'light' && !light ? `Tip: ${dz.name} is made for light shirts.`
       : dz.bestOn === 'dark' && light ? `Tip: ${dz.name} is made for dark shirts.` : '';
   }
