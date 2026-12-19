@@ -307,6 +307,67 @@ const SITE_CONTENT = {
   },
 
   // ==========================================================================
+  // CUSTOM EMBROIDERED TEXT (the "Your text" tab in Pick a ready design)
+  // ==========================================================================
+  // One line of text in one thread colour. Fonts are Google Fonts (family =
+  // the exact Google Fonts name, weight = the weight to use).
+  embroideryText: {
+    maxChars: 24,
+    note: "Embroidered in one thread colour. Extra lines or colours: tell us in the message and we include them in the quote.",
+    fonts: [
+      { name: "Block",      family: "Archivo Black",    weight: 400 },
+      { name: "Varsity",    family: "Graduate",         weight: 400 },
+      { name: "Script",     family: "Pacifico",         weight: 400 },
+      { name: "Handwritten", family: "Dancing Script",  weight: 700 },
+      { name: "Serif",      family: "DM Serif Display", weight: 400 },
+      { name: "Rounded",    family: "Fredoka",          weight: 600 },
+      { name: "Retro",      family: "Bungee",           weight: 400 },
+      { name: "Typewriter", family: "Courier Prime",    weight: 700 },
+    ],
+    // Thread colours on offer (names are what the email says)
+    threads: [
+      { name: "White",      hex: "#F7F7F5" },
+      { name: "Black",      hex: "#161616" },
+      { name: "Jolly Red",  hex: "#D8022A" },
+      { name: "Maroon",     hex: "#6B1A22" },
+      { name: "Orange",     hex: "#F07A1A" },
+      { name: "Yellow",     hex: "#F8C81C" },
+      { name: "Gold",       hex: "#C9A227" },
+      { name: "Cream",      hex: "#F1E4C3" },
+      { name: "Pink",       hex: "#F29BB5" },
+      { name: "Purple",     hex: "#6A3FA0" },
+      { name: "Sky Blue",   hex: "#7EC8E3" },
+      { name: "Royal Blue", hex: "#1F4FBF" },
+      { name: "Navy",       hex: "#1C2541" },
+      { name: "Kelly Green", hex: "#1E8C45" },
+      { name: "Forest Green", hex: "#1E3E2C" },
+      { name: "Grey",       hex: "#9A9A9A" },
+    ],
+  },
+
+  // ==========================================================================
+  // EMBROIDERY ICONS (the "Embroidery icons" tab of the ready catalogue)
+  // Small stitched icons, Jolly's own art. They always go on as embroidery.
+  //   code / name / file: same as the ready designs (pictures in assets/embroidery/)
+  //   widthMm / heightMm: the stitched size (about 2.5 in)
+  // To add an icon: put its picture in assets/embroidery/ and copy a line.
+  // ==========================================================================
+  embroideryIcons: [
+    { code: "EI-01", name: "Smiling sun", file: "assets/embroidery/ei-01.webp", widthMm: 63, heightMm: 64 },
+    { code: "EI-02", name: "Palm tree", file: "assets/embroidery/ei-02.webp", widthMm: 62, heightMm: 64 },
+    { code: "EI-03", name: "Mango", file: "assets/embroidery/ei-03.webp", widthMm: 63, heightMm: 64 },
+    { code: "EI-04", name: "Heart", file: "assets/embroidery/ei-04.webp", widthMm: 64, heightMm: 58 },
+    { code: "EI-05", name: "Star", file: "assets/embroidery/ei-05.webp", widthMm: 64, heightMm: 62 },
+    { code: "EI-06", name: "Coffee", file: "assets/embroidery/ei-06.webp", widthMm: 50, heightMm: 64 },
+    { code: "EI-07", name: "Cat", file: "assets/embroidery/ei-07.webp", widthMm: 64, heightMm: 55 },
+    { code: "EI-08", name: "Wave", file: "assets/embroidery/ei-08.webp", widthMm: 64, heightMm: 51 },
+    { code: "EI-09", name: "Mountains", file: "assets/embroidery/ei-09.webp", widthMm: 64, heightMm: 53 },
+    { code: "EI-10", name: "Sampaguita", file: "assets/embroidery/ei-10.webp", widthMm: 64, heightMm: 59 },
+    { code: "EI-11", name: "Peace sign", file: "assets/embroidery/ei-11.webp", widthMm: 41, heightMm: 64 },
+    { code: "EI-12", name: "Lightning", file: "assets/embroidery/ei-12.webp", widthMm: 40, heightMm: 64 },
+  ],
+
+  // ==========================================================================
   // READY DESIGNS (the "Pick a ready design" catalogue in the builder)
   // For customers who don't have their own artwork yet.
   //   code:  the Jolly design code (shows in the order email)

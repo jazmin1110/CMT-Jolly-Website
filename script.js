@@ -180,6 +180,7 @@
   const printText = (d, long, side, prod) =>
     `${d.method.name}, ${isCustom(d) ? (long ? spotText(d, side, prod) : 'own spot') : d.place.name.toLowerCase() + (long ? ', ' + spotText(d, side, prod) : '')}` +
     `${d.art ? (d.art.ready ? (long ? ` (Jolly ready design ${d.art.name})` : ` + ${d.art.ready}`)
+      : d.art.text ? (long ? ` (embroidered text ${d.art.name})` : ` + "${d.art.text.text}"`)
       : (long ? ` (your design: ${d.art.name})` : ' + your design')) : ''}`;
   // Short form for the slip and stage; the long form names the file and spot
   const decoText = (list, long, side, prod) => (!list || !list.length ? 'Plain'
@@ -441,7 +442,7 @@
       return list.map(d => {
         if (d.art) arts[d.art.id] = d.art.ready
           ? { name: d.art.name, ready: d.art.ready, src: d.art.src, w: d.art.w, h: d.art.h }
-          : { name: d.art.name, data: d.art.data, w: d.art.w, h: d.art.h };
+          : { name: d.art.name, data: d.art.data, w: d.art.w, h: d.art.h, text: d.art.text || null };
         return { key: d.key, spot: d.spot || null, art: d.art ? { id: d.art.id, scale: d.art.scale, dx: d.art.dx, dy: d.art.dy } : null };
       });
     };
@@ -471,7 +472,7 @@
       if (!src || !src.data) return null;
       if (!hrefs[a.id]) hrefs[a.id] = blobUrlFromData(src.data);
       artId = Math.max(artId, a.id + 1);
-      return { id: a.id, name: src.name, data: src.data, href: hrefs[a.id], w: src.w, h: src.h, scale: a.scale, dx: a.dx, dy: a.dy };
+      return { id: a.id, name: src.name, text: src.text || null, data: src.data, href: hrefs[a.id], w: src.w, h: src.h, scale: a.scale, dx: a.dx, dy: a.dy };
     };
     // A side was saved as a list of prints (older saves: one print or plain)
     const deco = (saved, side, product) => {
@@ -1105,7 +1106,11 @@
     const retail = order.reduce((a, it) => a + retailOf(it), 0);
     const ds = discounts(order).filter(d => d.tier);
     const disc = ds.reduce((a, d) => a + d.amount, 0);
-    out.push(`Total: ${pcs(total)} pcs, ${peso(retail)} before discount`);
+    // Items with no website price (cap, tote) are quoted, so the peso total
+    // only covers the priced items
+    const quoted = order.some(it => !hasPrice(it.product));
+    const allQuoted = order.every(it => !hasPrice(it.product));
+    out.push(`Total: ${pcs(total)} pcs, ${allQuoted ? 'price to quote' : peso(retail) + ' before discount' + (quoted ? ' + quoted items' : '')}`);
     ds.forEach(d => out.push(`Bulk discount, ${d.product.name}: ${peso(d.tier.off)} off each on ${pcs(d.pcs)} pcs (${tierText(d.tier)})`));
     if (disc) out.push(`Estimated total after discount: ${peso(retail - disc)}`);
     const toQuote = Array.from(new Set(order.filter(it => !hasPrice(it.product)).map(it => it.product.name)));
@@ -1115,7 +1120,7 @@
     }
     const names = [], ready = [];
     order.forEach(it => printsOf(it).forEach(d => {
-      if (!d.art) return;
+      if (!d.art || d.art.text) return;   // custom text is described in full above
       const bucket = d.art.ready ? ready : names;
       if (!bucket.includes(d.art.name)) bucket.push(d.art.name);
     }));
@@ -1388,10 +1393,66 @@
   // customers who don't have artwork. Picking one puts it on the shirt at its
   // real print size; it can then be moved and resized like an upload.
   // ---------------------------------------------------------------------------
-  const READY = C.readyDesigns || [];
+  // Prints (readyDesigns) and embroidery icons (embroideryIcons) share one
+  // list; an icon has kind "embroidery" so it goes on as embroidery
+  const READY = (C.readyDesigns || []).concat((C.embroideryIcons || []).map(d => Object.assign({ kind: 'embroidery', bestOn: 'any', tag: 'Icons' }, d)));
   const BEST_ON = { light: 'Best on light shirts', dark: 'Best on dark shirts', any: 'Any shirt colour' };
+  const ET = C.embroideryText || null;   // custom text: fonts and thread colours
+
+  // ---- custom embroidered text ---------------------------------------------
+  // The text is drawn on a canvas in the chosen font and thread colour, with
+  // fine diagonal lines so it reads as satin stitches, then used like an
+  // uploaded picture (the email says the text, font and thread colour).
+  let fontsAsked = false;
+  function loadTextFonts() {
+    if (fontsAsked || !ET) return;
+    fontsAsked = true;
+    const fam = ET.fonts.map(f => `family=${f.family.replace(/ /g, '+')}:wght@${f.weight}`).join('&');
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = `https://fonts.googleapis.com/css2?${fam}&display=swap`;
+    document.head.appendChild(l);
+  }
+  const shadeHex = (hex, k) => {
+    const n = parseInt(hex.slice(1), 16);
+    const f = v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))));
+    return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`;
+  };
+  async function textArt(text, font, thread) {
+    const css = `${font.weight} 160px "${font.family}"`;
+    try { await document.fonts.load(css, text); } catch (e) { /* falls back to a system font */ }
+    const cv = document.createElement('canvas');
+    const ctx = cv.getContext('2d');
+    ctx.font = css;
+    const m = ctx.measureText(text);
+    const pad = 24;
+    const asc = m.actualBoundingBoxAscent || 120, desc = m.actualBoundingBoxDescent || 40;
+    const left = m.actualBoundingBoxLeft || 0, right = m.actualBoundingBoxRight || m.width;
+    cv.width = Math.ceil(left + right + pad * 2);
+    cv.height = Math.ceil(asc + desc + pad * 2);
+    const draw = () => { ctx.font = css; ctx.textBaseline = 'alphabetic'; ctx.fillText(text, pad + left, pad + asc); };
+    // the thread colour, with a thin darker edge
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = shadeHex(thread.hex, -0.35); ctx.lineWidth = 5;
+    ctx.font = css; ctx.strokeText(text, pad + left, pad + asc);
+    ctx.fillStyle = thread.hex; draw();
+    // satin stitches: fine diagonal light and dark lines, only on the thread
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.lineWidth = 1.4;
+    for (let x = -cv.height; x < cv.width; x += 4) {
+      ctx.strokeStyle = shadeHex(thread.hex, 0.28); ctx.globalAlpha = 0.45;
+      ctx.beginPath(); ctx.moveTo(x, cv.height); ctx.lineTo(x + cv.height * 0.5, 0); ctx.stroke();
+      ctx.strokeStyle = shadeHex(thread.hex, -0.25); ctx.globalAlpha = 0.35;
+      ctx.beginPath(); ctx.moveTo(x + 2, cv.height); ctx.lineTo(x + 2 + cv.height * 0.5, 0); ctx.stroke();
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    return { data: cv.toDataURL('image/png'), w: cv.width, h: cv.height };
+  }
+
   function openReadyCatalogue() {
-    if (!READY.length) return;
+    if (!READY.length && !ET) return;
+    const prints = READY.filter(d => d.kind !== 'embroidery');
+    const icons = READY.filter(d => d.kind === 'embroidery');
     const tags = ['All'].concat(C.readyTags || []);
     const box = document.createElement('div');
     box.className = 'mock-view ready-view';
@@ -1400,24 +1461,81 @@
     const card = d => `<li data-tag="${esc(d.tag)}"><button type="button" class="ready-card" data-code="${esc(d.code)}">` +
       `<span class="ready-art ready-${esc(d.bestOn)}"><img src="${esc(d.file)}" alt="" loading="lazy"></span>` +
       `<span class="ready-name">${esc(d.name)}</span>` +
-      `<span class="ready-meta">${esc(d.code)} · ${(d.widthMm / 25.4).toFixed(1)} × ${(d.heightMm / 25.4).toFixed(1)} in · ${BEST_ON[d.bestOn] || ''}</span>` +
+      `<span class="ready-meta">${esc(d.code)} · ${(d.widthMm / 25.4).toFixed(1)} × ${(d.heightMm / 25.4).toFixed(1)} in${d.kind === 'embroidery' ? ' · embroidery' : ' · ' + (BEST_ON[d.bestOn] || '')}</span>` +
       `</button></li>`;
+    const tabs = [['prints', 'Prints', prints.length], ['icons', 'Embroidery icons', icons.length], ['text', 'Your text', !!ET]].filter(t => t[2]);
+    const t0 = 0;
     box.innerHTML =
       `<div class="mock-card"><div class="mock-head"><h2>Pick a ready design</h2>` +
       `<button type="button" class="btn btn-paper" data-close>Close</button></div>` +
       `<p class="ready-sub">No artwork yet? Tap a design to put it on your ${visibleSide()}. You can still move and resize it.</p>` +
+      `<div class="ready-kinds" role="tablist">${tabs.map((t, i) => `<button type="button" role="tab" data-kind="${t[0]}" aria-selected="${i === t0}">${t[1]}</button>`).join('')}</div>` +
+      `<section data-pane="prints">` +
       `<div class="ready-tags" role="group" aria-label="Filter">${tags.map((t, i) => `<button type="button" class="chip${i ? '' : ' on'}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>` +
-      `<ul class="ready-grid">${READY.map(card).join('')}</ul></div>`;
+      `<ul class="ready-grid">${prints.map(card).join('')}</ul></section>` +
+      `<section data-pane="icons" hidden><p class="ready-note">Our own embroidered icons, stitched in the colours shown. Good on caps, chests and sleeves.</p>` +
+      `<ul class="ready-grid">${icons.map(card).join('')}</ul></section>` +
+      (ET ? `<section data-pane="text" hidden>` +
+        `<label class="et-label" for="et-text">Your text <span>(one line, up to ${ET.maxChars} letters)</span></label>` +
+        `<input id="et-text" class="et-input" type="text" maxlength="${ET.maxChars}" value="Jolly" autocomplete="off">` +
+        `<p class="et-label">Font</p><div class="et-fonts">${ET.fonts.map((f, i) =>
+          `<button type="button" class="et-font${i ? '' : ' on'}" data-font="${i}" style="font-family:'${esc(f.family)}';font-weight:${f.weight}">${esc(f.name)}</button>`).join('')}</div>` +
+        `<p class="et-label">Thread colour <span id="et-thread-name">${esc(ET.threads[0].name)}</span></p>` +
+        `<div class="et-threads">${ET.threads.map((c, i) =>
+          `<button type="button" class="et-thread${i ? '' : ' on'}" data-thread="${i}" style="--sw:${c.hex}" aria-label="${esc(c.name)}"></button>`).join('')}</div>` +
+        `<div class="et-preview" id="et-preview"></div>` +
+        `<p class="ready-note">${esc(ET.note || '')}</p>` +
+        `<button type="button" class="btn btn-red et-go" id="et-go">Put it on my ${visibleSide()}</button></section>` : '') +
+      `</div>`;
     document.body.appendChild(box);
     const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
     const onKey = e => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
+
+    // the text tab: live preview on the item's colour
+    let font = 0, thread = 0, made = null, seq = 0;
+    const preview = async () => {
+      if (!ET) return;
+      const text = ($('#et-text').value || '').trim();
+      const out = $('#et-preview');
+      out.style.background = draftColor().hex;
+      if (!text) { out.innerHTML = '<span>Type your text above</span>'; made = null; return; }
+      const n = ++seq;
+      const a = await textArt(text, ET.fonts[font], ET.threads[thread]);
+      if (n !== seq) return;
+      made = Object.assign({ text }, a);
+      out.innerHTML = `<img src="${a.data}" alt="${esc(text)}">`;
+    };
+    if (ET) $('#et-text').addEventListener('input', preview);
+
     box.addEventListener('click', e => {
       if (e.target === box || e.target.closest('[data-close]')) { close(); return; }
+      const k = e.target.closest('[data-kind]');
+      if (k) {
+        box.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-selected', b === k ? 'true' : 'false'));
+        box.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== k.dataset.kind; });
+        if (k.dataset.kind === 'text') { loadTextFonts(); preview(); setTimeout(preview, 900); }
+        return;
+      }
       const t = e.target.closest('.ready-tags [data-tag]');
       if (t) {
         box.querySelectorAll('.ready-tags .chip').forEach(c => c.classList.toggle('on', c === t));
-        box.querySelectorAll('.ready-grid li').forEach(li => { li.hidden = t.dataset.tag !== 'All' && li.dataset.tag !== t.dataset.tag; });
+        box.querySelectorAll('[data-pane="prints"] .ready-grid li').forEach(li => { li.hidden = t.dataset.tag !== 'All' && li.dataset.tag !== t.dataset.tag; });
+        return;
+      }
+      const f = e.target.closest('[data-font]');
+      if (f) { font = +f.dataset.font; box.querySelectorAll('[data-font]').forEach(b => b.classList.toggle('on', b === f)); preview(); return; }
+      const th = e.target.closest('[data-thread]');
+      if (th) {
+        thread = +th.dataset.thread;
+        box.querySelectorAll('[data-thread]').forEach(b => b.classList.toggle('on', b === th));
+        $('#et-thread-name').textContent = ET.threads[thread].name;
+        preview(); return;
+      }
+      if (e.target.closest('#et-go')) {
+        if (!made) { $('#et-text').focus(); return; }
+        close();
+        pickText(made, ET.fonts[font], ET.threads[thread]);
         return;
       }
       const c = e.target.closest('.ready-card');
@@ -1426,30 +1544,49 @@
     box.querySelector('[data-close]').focus();
   }
 
+  // Custom text goes on as embroidery, about 3 in wide on shirts (smaller
+  // on caps and sleeves: it fits their print area)
+  function pickText(made, font, thread) {
+    const name = `"${made.text}" in ${font.name}, ${thread.name} thread`;
+    const art = { id: artId++, name, text: { text: made.text, font: font.name, thread: thread.name }, data: made.data,
+      href: blobUrlFromData(made.data), w: made.w, h: made.h, scale: 1, dx: 0, dy: 0 };
+    placeDesign(art, 3 * 25.4, 3 * 25.4 * made.h / made.w, 'embroidery');
+  }
+
   async function pickReady(dz) {
     if (!dz) return;
-    const side = visibleSide();
-    const status = $('#art-status');
     let data = null;
     try { data = await dataUrl(dz.file); } catch (e) { /* the picture still shows from its file */ }
     const art = { id: artId++, name: `${dz.code} ${dz.name}`, ready: dz.code, src: dz.file, href: dz.file, data,
       w: dz.widthMm, h: dz.heightMm, scale: 1, dx: 0, dy: 0 };
+    placeDesign(art, dz.widthMm, dz.heightMm, dz.kind === 'embroidery' ? 'embroidery' : 'dtg');
+    // a gentle tip when the design and the shirt colour don't go together
+    const light = Shirt.isLight(draftColor().hex);
+    $('#art-status').textContent = dz.bestOn === 'light' && !light ? `Tip: ${dz.name} is made for light shirts.`
+      : dz.bestOn === 'dark' && light ? `Tip: ${dz.name} is made for dark shirts.` : '';
+  }
+
+  // Put a design (ready print, icon or text) on the side in view at its real
+  // size. method: the method it should use (embroidery for icons and text).
+  function placeDesign(art, widthMm, heightMm, method) {
+    const side = visibleSide();
+    $('#art-status').textContent = '';
     // Its real size on a size M, in shirt units (capped to the biggest spot)
     const prod = draftProduct();
     // (on a cap, a tote or a sleeve it is capped to that print area)
     const own = side === 'side' || !isShirt(prod);
     const area = own ? Shirt.zones[(placesFor(prod, side)[0] || {}).id] : null;
-    let wU = Math.min(100 * SPOT_UNITS, dz.widthMm / 25.4 / perUnit(prod, side));
-    if (area) wU = Math.min(wU, area.w, area.h * dz.widthMm / dz.heightMm);
-    const hU = wU * dz.heightMm / dz.widthMm;
+    let wU = Math.min(100 * SPOT_UNITS, widthMm / 25.4 / perUnit(prod, side));
+    if (area) wU = Math.min(wU, area.w, area.h * widthMm / heightMm);
+    const hU = wU * heightMm / widthMm;
+    const customOpt = () => optionsFor(side).find(o => o.key === method + ':custom') || optionsFor(side).find(isCustom);
     let list = (draft[side] || []).slice();
     if (!list.length) {
       // nothing on this side yet: a print in its own spot, centred.
       // Shirts: about 3 in under the front neckline (6 in below HPS), or
       // 3.5 in below HPS on the back (just under the back collar).
       // Elsewhere: in the middle of the item's print area.
-      const opt = optionsFor(side).find(o => o.key === 'dtg:custom') || optionsFor(side).find(isCustom);
-      const p = makePrint(opt, null, list, side);
+      const p = makePrint(customOpt(), null, list, side);
       const u = unitsOf(prod, side);
       p.spot = area ? { cx: area.x + area.w / 2, cy: area.y + area.h / 2, w: wU }
         : { cx: CENTRE_X, cy: u.top + (side === 'front' ? 6 : 3.5) / u.down + hU / 2, w: wU };
@@ -1457,15 +1594,23 @@
       active[side] = 0;
       draft[side] = list;
     } else {
-      const d = list[Math.max(0, Math.min(active[side], list.length - 1))];
-      if (isCustom(d)) { d.spot = { cx: d.spot.cx, cy: d.spot.cy, w: wU }; Shirt.clampSpot(d.spot, prod.shape, side); }
+      const i = Math.max(0, Math.min(active[side], list.length - 1));
+      let d = list[i];
+      // embroidery designs switch the print being changed to embroidery
+      if (method === 'embroidery' && d.method.id !== 'embroidery') {
+        d = makePrint(customOpt(), d, list, side);
+        if (!d.spot) {
+          const z = inkBox(list[i]);
+          d.spot = { cx: z.x + z.w / 2, cy: z.y + z.h / 2, w: wU };
+        }
+        list[i] = d;
+        draft[side] = list;
+      }
+      if (isCustom(d)) { d.spot = { cx: d.spot.cx, cy: d.spot.cy, w: wU }; delete d.spot.h; Shirt.clampSpot(d.spot, prod.shape, side); }
     }
     setArt(side, art);
-    // a gentle tip when the design and the shirt colour don't go together
-    const light = Shirt.isLight(draftColor().hex);
-    status.textContent = dz.bestOn === 'light' && !light ? `Tip: ${dz.name} is made for light shirts.`
-      : dz.bestOn === 'dark' && light ? `Tip: ${dz.name} is made for dark shirts.` : '';
   }
+
 
   // A file on this site as a data: link (for pictures made from an SVG)
   function dataUrl(url) {
