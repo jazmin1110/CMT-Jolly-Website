@@ -39,7 +39,7 @@ def recolour_masked(rgba, rgb_target, m):
     for i in (1, 2): out[..., i] = T[i] + (Ls[..., i] - np.median(Ls[..., i][m])) * 0.3
     return np.clip(cv2.cvtColor(out, cv2.COLOR_LAB2RGB) * 255, 0, 255).astype(np.uint8)
 s = 0.424
-o = build_tote({'front': dict(cut='tote2_front.png', cx=200, top=26, scale=s),
+o = build_tote({'front': dict(cut='tote3_front.png', cx=200, top=26, scale=s),
                 'back': dict(cut='tote2_back.png', cx=200, top=26, scale=s)}, ACC_COLOURS)
 json.dump(o, open(OUT + 'outlines_tote2.json', 'w'))
 # strap columns on the body (units), to place the print area between them
