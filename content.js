@@ -196,7 +196,7 @@ const SITE_CONTENT = {
       views: ["front", "back"],
       fabric: "natural cotton canvas tote with coloured handles and base",
       features: [
-        "Natural canvas body, handles and base in the colour you pick",
+        "Natural canvas body with a front pocket; handles and base in the colour you pick",
         "Print or embroider the front, the back, or both",
       ],
       colorQuestion: "Pick the handle and base colour",
@@ -208,7 +208,7 @@ const SITE_CONTENT = {
       // change when the real size is known). Measured down from the top edge.
       scale: { inPerUnit: 0.0517, top: 167, from: "the top of the bag" },
       placements: {
-        front: [{ id: "tote-front", name: "Centre front, between the handles" }],
+        front: [{ id: "tote-front", name: "Front pocket, between the handles" }],
         back: [{ id: "tote-back", name: "Centre back, between the handles" }],
       },
       sizes: [
