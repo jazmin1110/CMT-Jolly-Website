@@ -12,3 +12,7 @@ and the tee side view were made (Dec 2026):
    `shade_<view>.webp` fold layers and the outlines pasted into shirt.js.
 
 Needs: python3, pillow, numpy, opencv-python-headless.
+
+4. The boat tote (`build_tote.py`): rendered with DARK GREEN handles and base on
+   a natural canvas body. Only the green trim is recoloured (Lab shift inside
+   a green/dark mask); the canvas stays natural for every colour.

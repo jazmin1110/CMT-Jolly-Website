@@ -184,27 +184,32 @@ const SITE_CONTENT = {
       colors: ["White", "Black", "Navy", "Dark Green", "Dark Red"],
     },
     {
-      // A plain canvas tote like the Ducks tote, for printing or embroidery.
+      // A canvas boat tote like the Ducks tote: natural canvas body, with the
+      // handles and the base in a colour. The colour picked = the handles + base.
       // PRICE NOT SET YET (null = "price on request").
       id: "tote",
-      name: "Plain Canvas Tote Bag",
+      name: "Canvas Boat Tote",
       shortName: "Tote bag",
       line: "Accessories",
       shape: "tote",
       photos: "assets/tote",
       views: ["front", "back"],
-      fabric: "plain cotton canvas tote with long shoulder handles and a flat base",
+      fabric: "natural cotton canvas tote with coloured handles and base",
       features: [
+        "Natural canvas body, handles and base in the colour you pick",
         "Print or embroider the front, the back, or both",
-        "Sturdy canvas, reinforced handles",
       ],
+      colorQuestion: "Pick the handle and base colour",
+      bodyColor: "#EEE6D3",   // the natural canvas the prints sit on
+      colorWord: "handles and base",   // the email says e.g. "Navy handles and base"
+      colorHint: "The bag itself stays natural canvas; the handles and the base come in this colour.",
       photo: "",
       // The bag is taken as about 15 in wide on the photo (approximate;
       // change when the real size is known). Measured down from the top edge.
-      scale: { inPerUnit: 0.0484, top: 181, from: "the top of the bag" },
+      scale: { inPerUnit: 0.0517, top: 167, from: "the top of the bag" },
       placements: {
-        front: [{ id: "tote-front", name: "Centre front" }],
-        back: [{ id: "tote-back", name: "Centre back" }],
+        front: [{ id: "tote-front", name: "Centre front, between the handles" }],
+        back: [{ id: "tote-back", name: "Centre back, between the handles" }],
       },
       sizes: [
         { size: "One size", note: "Standard tote", white: null, colored: null },
