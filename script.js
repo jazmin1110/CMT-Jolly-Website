@@ -2022,6 +2022,30 @@
         });
         $('.made-head').append(nav);
       }
+      // "See all" opens every job in a grid. Only shown when there are more
+      // jobs than fit in the row at once (4+).
+      if (mw.items.length > 3) {
+        const all = document.createElement('button');
+        all.type = 'button'; all.className = 'btn btn-paper made-all';
+        all.textContent = `See all ${mw.items.length}`;
+        const dlg = document.createElement('dialog');
+        dlg.className = 'made-dialog';
+        dlg.setAttribute('aria-label', mw.title);
+        const top = document.createElement('div'); top.className = 'made-dialog-top';
+        const h = document.createElement('h2'); h.textContent = mw.title;
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'made-close';
+        x.textContent = '×'; x.setAttribute('aria-label', 'Close');
+        x.addEventListener('click', () => dlg.close());
+        top.append(h, x);
+        const grid = document.createElement('div'); grid.className = 'made-grid';
+        list.querySelectorAll('.made-card').forEach(c => grid.append(c.cloneNode(true)));
+        dlg.append(top, grid);
+        // Click on the dark backdrop closes it too
+        dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+        document.body.append(dlg);
+        all.addEventListener('click', () => dlg.showModal());
+        $('.made-head').append(all);
+      }
     } else {
       $('#made').hidden = true;
     }
