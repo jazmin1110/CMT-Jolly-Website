@@ -619,7 +619,7 @@ main > section.why > * { margin: 0; max-width: none; }
 .coupon-left { padding: 44px 40px; display: flex; flex-direction: column; gap: 16px; background: var(--red); color: #fff; }
 .coupon-left h2 { color: #fff; }
 .coupon-left p { max-width: 38ch; color: rgba(255, 255, 255, .92); font-size: .9375rem; }
-.contact-list li { display: grid; grid-template-columns: 80px 1fr; gap: 12px; padding: 3px 0; font-size: .9375rem; }
+.contact-list li { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 3px 0; font-size: .9375rem; }
 .contact-list span { font-weight: 700; }
 .coupon-form { display: flex; flex-direction: column; gap: 10px; padding: 44px 40px; }
 .coupon-form input, .coupon-form textarea {
@@ -649,6 +649,10 @@ main > section.why > * { margin: 0; max-width: none; }
 .foot-nav, .foot-social { display: flex; flex-direction: column; gap: 4px; font-size: .9375rem; }
 .foot-nav a, .foot-social a { text-decoration: none; font-weight: 500; color: var(--ink-2); }
 .foot-nav a:hover, .foot-social a:hover { color: var(--blue); }
+.foot-contact { max-width: 460px; color: var(--ink-2); }
+.foot-contact li { font-size: .875rem; }
+.foot-contact span { color: var(--blue); }
+@media (max-width: 600px) { .contact-list li { grid-template-columns: 1fr; gap: 0; padding: 5px 0; } }
 .legal { max-width: var(--max); margin: 28px auto 0; font-size: .8125rem; color: var(--muted); }
 
 /* ==========================================================================

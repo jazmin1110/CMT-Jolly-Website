@@ -41,9 +41,16 @@ const SITE_CONTENT = {
   // CONTACT
   // ==========================================================================
   contact: {
-    phone: "[YOUR PHONE NUMBER]",
+    phone: "(+63) 917 815 3228",
     email: "apparel.cmt@gmail.com",
-    address: "[YOUR BUSINESS ADDRESS]",
+    address: "[YOUR BUSINESS ADDRESS]",   // not used now: see places below
+    // Where to find us (same as the CMT site). Shown in "Send us your order"
+    // and in the footer. Add or remove rows freely.
+    places: [
+      { label: "Plant & main office", address: "Purok 1, Brgy. Tiaong, Guiguinto, Bulacan" },
+      { label: "Satellite store",     address: "158 Bisalao St., Bagbaguin, Valenzuela City" },
+      { label: "Satellite store",     address: "Ground Floor, Century Park Hotel, P. Ocampo St., Malate, Manila 1004" },
+    ],
     businessHours: "[YOUR BUSINESS HOURS]",
     facebook: "https://facebook.com/[YOUR-PAGE]",
     instagram: "https://instagram.com/[YOUR-HANDLE]",

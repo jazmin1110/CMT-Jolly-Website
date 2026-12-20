@@ -2019,11 +2019,14 @@
     // Contact details (placeholders are hidden)
     const k = C.contact;
     const rows = [];
-    if (isSet(k.phone)) rows.push(`<li><span>Phone</span><a href="tel:${k.phone.replace(/[^\d+]/g, '')}">${k.phone}</a></li>`);
-    if (isSet(k.email)) rows.push(`<li><span>Email</span><a href="mailto:${k.email}">${k.email}</a></li>`);
+    (k.places || []).forEach(pl => rows.push(`<li><span>${esc(pl.label)}</span>${esc(pl.address)}</li>`));
+    if (isSet(k.phone)) rows.push(`<li><span>Mobile</span><a href="tel:${k.phone.replace(/[^\d+]/g, '')}">${esc(k.phone)}</a></li>`);
+    if (isSet(k.email)) rows.push(`<li><span>Email</span><a href="mailto:${k.email}">${esc(k.email)}</a></li>`);
     if (isSet(k.address)) rows.push(`<li><span>Address</span>${k.address}</li>`);
     if (isSet(k.businessHours)) rows.push(`<li><span>Hours</span>${k.businessHours}</li>`);
     $('#contact-list').innerHTML = rows.join('');
+    // Same details in the footer
+    $('#footer-contact').innerHTML = rows.join('');
 
     // Form
     const form = $('#contact-form');
@@ -2081,10 +2084,9 @@
     const links = [];
     if (isSet(k.instagram)) links.push(`<a href="${k.instagram}" target="_blank" rel="noopener noreferrer">Instagram</a>`);
     if (isSet(k.facebook)) links.push(`<a href="${k.facebook}" target="_blank" rel="noopener noreferrer">Facebook</a>`);
-    if (isSet(k.email)) links.push(`<a href="mailto:${k.email}">${k.email}</a>`);
-    social.innerHTML = links.length
-      ? links.join('')
-      : `<a href="#contact">Send us your order</a>`;
+    // (email already shows in the footer contact list)
+    social.innerHTML = links.join('');
+    social.hidden = !links.length;
 
   }
 
