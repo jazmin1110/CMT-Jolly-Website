@@ -473,7 +473,27 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
   justify-self: start; margin-top: 4px; padding: 4px 12px; border-radius: 999px;
   background: var(--yellow-soft); color: var(--ink); font-size: .8125rem; font-weight: 600;
 }
+/* 2+ jobs: a swipe row. About 3 cards show on a laptop, 1 and a bit on a phone. */
+.made-list.made-row {
+  display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 40px) / 3);
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  padding: 4px 4px 16px; margin-left: -4px; margin-right: -4px;
+}
+.made-row::-webkit-scrollbar { display: none; }
+.made-row .made-card { grid-template-columns: 1fr; align-items: start; align-content: start; scroll-snap-align: start; }
+.made-row .made-card img { aspect-ratio: 4 / 3; height: auto; }
+.made-row .made-card figcaption { padding: 16px 18px 20px; gap: 6px; }
+.made-row .made-card strong { font-size: 1rem; }
+.made-row .made-card span { font-size: .875rem; }
+.made-nav { margin-left: auto; display: flex; gap: 8px; }
+.made-nav button {
+  width: 40px; height: 40px; border-radius: 50%; font-size: 1.5rem; line-height: 1;
+  background: var(--card); color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue);
+}
+.made-nav button:hover { background: var(--blue); color: #fff; }
 @media (max-width: 800px) {
+  .made-list.made-row { grid-auto-columns: 82%; }
+  .made-nav { display: none; }
   .made-card { grid-template-columns: 1fr; }
   .made-card figcaption { padding: 18px 20px 22px; }
 }

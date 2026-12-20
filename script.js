@@ -1992,6 +1992,9 @@
       $('#made-title').textContent = mw.title;
       $('#made-desc').textContent = mw.description;
       const list = $('#made-list');
+      // 1 job = one big feature card. 2+ jobs = a sideways swipe row of
+      // smaller cards (newest first in content.js), with arrows on desktop.
+      if (mw.items.length > 1) list.classList.add('made-row');
       mw.items.forEach(it => {
         const fig = document.createElement('figure');
         fig.className = 'made-card';
@@ -2005,6 +2008,20 @@
         fig.append(img, cap);
         list.append(fig);
       });
+      if (mw.items.length > 1) {
+        const nav = document.createElement('div');
+        nav.className = 'made-nav';
+        [['‹', -1, 'Previous'], ['›', 1, 'Next']].forEach(([t, dir, label]) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', label);
+          b.addEventListener('click', () => {
+            const card = list.querySelector('.made-card');
+            list.scrollBy({ left: dir * (card.offsetWidth + 20), behavior: 'smooth' });
+          });
+          nav.append(b);
+        });
+        $('.made-head').append(nav);
+      }
     } else {
       $('#made').hidden = true;
     }
