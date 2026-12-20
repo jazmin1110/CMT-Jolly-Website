@@ -1985,6 +1985,30 @@
       img.src = C.brand.logo; img.hidden = false;
     }
 
+    // Made with Jolly (past orders). Text is set with textContent so nothing
+    // in content.js can break the page.
+    const mw = C.madeWithJolly;
+    if (mw && mw.items && mw.items.length) {
+      $('#made-title').textContent = mw.title;
+      $('#made-desc').textContent = mw.description;
+      const list = $('#made-list');
+      mw.items.forEach(it => {
+        const fig = document.createElement('figure');
+        fig.className = 'made-card';
+        const img = document.createElement('img');
+        img.src = it.photo; img.alt = it.alt || ''; img.loading = 'lazy';
+        const cap = document.createElement('figcaption');
+        const who = document.createElement('strong'); who.textContent = it.client;
+        const what = document.createElement('span'); what.textContent = it.what;
+        cap.append(who, what);
+        if (it.note) { const n = document.createElement('span'); n.className = 'made-note'; n.textContent = it.note; cap.append(n); }
+        fig.append(img, cap);
+        list.append(fig);
+      });
+    } else {
+      $('#made').hidden = true;
+    }
+
     // Why
     $('#why-title').textContent = C.about.title;
     $('#why-desc').textContent = C.about.description;

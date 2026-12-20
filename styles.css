@@ -455,6 +455,30 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 .soon-mark { font-weight: 500; font-size: .8125rem; color: var(--red-deep); }
 
 /* ==========================================================================
+   1b. MADE WITH JOLLY (real past orders)
+   ========================================================================== */
+.made { padding-top: 24px !important; }
+.made-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+.made-head p { color: var(--muted); }
+.made-list { margin-top: 20px; display: grid; gap: 20px; }
+.made-card {
+  margin: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center;
+  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+}
+.made-card img { width: 100%; height: 100%; aspect-ratio: 1400 / 761; object-fit: cover; display: block; }
+.made-card figcaption { padding: 24px 28px; display: grid; gap: 8px; }
+.made-card strong { color: var(--blue); font-size: 1.125rem; line-height: 1.25; }
+.made-card span { color: var(--ink-2); font-size: .9375rem; }
+.made-card .made-note {
+  justify-self: start; margin-top: 4px; padding: 4px 12px; border-radius: 999px;
+  background: var(--yellow-soft); color: var(--ink); font-size: .8125rem; font-weight: 600;
+}
+@media (max-width: 800px) {
+  .made-card { grid-template-columns: 1fr; }
+  .made-card figcaption { padding: 18px 20px 22px; }
+}
+
+/* ==========================================================================
    2. PRICE LIST
    ========================================================================== */
 .prices { background: var(--card); }

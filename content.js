@@ -285,6 +285,25 @@ const SITE_CONTENT = {
   },
 
   // ==========================================================================
+  // MADE WITH JOLLY (real orders, shown under the order builder)
+  // ==========================================================================
+  // One card per past order. Photo goes in assets/work/. NEVER put player or
+  // staff names here: the client only allowed the team name.
+  madeWithJolly: {
+    title: "Made with Jolly",
+    description: "Real orders, printed on our tees. Yours could be next.",
+    items: [
+      {
+        photo: "assets/work/rise-team.webp",
+        alt: "A basketball team in white Jolly tees with a full-colour 4-peat champion print, posing in their office",
+        client: "Absolute Sales Corp's Basketball Team",
+        what: "35 white Jolly round-neck tees · full-colour DTG print, front and back",
+        note: "Made for their 4-peat championship party.",
+      },
+    ],
+  },
+
+  // ==========================================================================
   // WHY JOLLY
   // ==========================================================================
   about: {
