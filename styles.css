@@ -491,7 +491,27 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
   background: var(--card); color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue);
 }
 .made-nav button:hover { background: var(--blue); color: #fff; }
+.made-all { min-height: 40px; padding: 6px 18px; }
+.made-dialog {
+  width: min(1100px, calc(100% - 32px)); max-height: calc(100% - 48px);
+  margin: auto; padding: 0; border: 0; border-radius: var(--radius);
+  background: var(--paper, #FDF3E7); box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
+}
+.made-dialog::backdrop { background: rgba(20, 20, 40, .55); }
+.made-dialog-top {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 24px; background: inherit;
+}
+.made-close { width: 40px; height: 40px; border-radius: 50%; font-size: 1.75rem; line-height: 1; color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); }
+.made-close:hover { background: var(--blue); color: #fff; }
+.made-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; padding: 0 24px 28px; }
+.made-grid .made-card { grid-template-columns: 1fr; align-items: start; align-content: start; }
+.made-grid .made-card img { aspect-ratio: 4 / 3; height: auto; }
+.made-grid .made-card figcaption { padding: 16px 18px 20px; gap: 6px; }
+.made-grid .made-card strong { font-size: 1rem; }
+.made-grid .made-card span { font-size: .875rem; }
 @media (max-width: 800px) {
+  .made-head .made-all { margin-left: 0; }
   .made-list.made-row { grid-auto-columns: 82%; }
   .made-nav { display: none; }
   .made-card { grid-template-columns: 1fr; }
