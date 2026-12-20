@@ -41,9 +41,16 @@ const SITE_CONTENT = {
   // CONTACT
   // ==========================================================================
   contact: {
-    phone: "[YOUR PHONE NUMBER]",
+    phone: "(+63) 917 815 3228",
     email: "apparel.cmt@gmail.com",
-    address: "[YOUR BUSINESS ADDRESS]",
+    address: "[YOUR BUSINESS ADDRESS]",   // not used now: see places below
+    // Where to find us (same as the CMT site). Shown in "Send us your order"
+    // and in the footer. Add or remove rows freely.
+    places: [
+      { label: "Plant & main office", address: "Purok 1, Brgy. Tiaong, Guiguinto, Bulacan" },
+      { label: "Satellite store",     address: "158 Bisalao St., Bagbaguin, Valenzuela City" },
+      { label: "Satellite store",     address: "Ground Floor, Century Park Hotel, P. Ocampo St., Malate, Manila 1004" },
+    ],
     businessHours: "[YOUR BUSINESS HOURS]",
     facebook: "https://facebook.com/[YOUR-PAGE]",
     instagram: "https://instagram.com/[YOUR-HANDLE]",
@@ -282,6 +289,25 @@ const SITE_CONTENT = {
         { id: "sleeve-r", name: "Right sleeve" },
       ],
     },
+  },
+
+  // ==========================================================================
+  // MADE WITH JOLLY (real orders, shown under the order builder)
+  // ==========================================================================
+  // One card per past order. Photo goes in assets/work/. NEVER put player or
+  // staff names here: the client only allowed the team name.
+  madeWithJolly: {
+    title: "Made with Jolly",
+    description: "Real orders, printed on our tees. Yours could be next.",
+    items: [
+      {
+        photo: "assets/work/rise-team.webp",
+        alt: "A basketball team in white Jolly tees with a full-colour 4-peat champion print, posing in their office",
+        client: "Absolute Sales Corp's Basketball Team",
+        what: "35 white Jolly round-neck tees · full-colour DTG print, front and back",
+        note: "Made for their 4-peat championship party.",
+      },
+    ],
   },
 
   // ==========================================================================
