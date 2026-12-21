@@ -850,3 +850,6 @@ main > section.why > * { margin: 0; max-width: none; }
   .et-fonts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ready-kinds [role="tab"] { padding: 7px 12px; font-size: .8125rem; }
 }
+
+/* Jolly colour name in brackets, e.g. Cream (Turtle Dove): smaller and lighter */
+.jname { font-size: .8em; font-weight: 500; opacity: .7; }
