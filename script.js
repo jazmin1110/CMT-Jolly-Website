@@ -350,7 +350,7 @@
         value: c,
         plate: Shirt.draw(Object.assign(look(draftProduct(), c), { front: decoDraw(draft.front) })),
         name: c.plain || c.name,
-        price: c.plain ? c.name : '',
+        price: c.name,   // the Jolly name underneath (White and Black repeat it, so every tile matches)
       })),
     },
     {
