@@ -597,6 +597,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 .swatches button:hover { transform: scale(1.1); }
 .swatches button[aria-checked="true"] { outline: 3px solid var(--blue); outline-offset: 3px; }
 .swatch-name { margin-top: 10px; font-weight: 600; font-size: .9375rem; }
+.swatch-note { margin-top: 4px; font-size: .8125rem; color: var(--muted); max-width: 48ch; }
 .cells { display: flex; flex-wrap: wrap; gap: 10px; }
 .cell {
   display: inline-flex; align-items: center; justify-content: center;

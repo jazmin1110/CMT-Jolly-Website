@@ -343,7 +343,7 @@
       label: 'Colour',
       // an item can word this itself (the tote: the colour is its handles and base)
       question: () => draftProduct().colorQuestion || 'Pick a colour',
-      hint: () => draftProduct().colorHint || 'Coloured shirts cost a little more than white.',
+      hint: () => `${draftProduct().colorHint || 'Coloured shirts cost a little more than white.'} ${C.colorNote || ''}`.trim(),
       items: () => colorsFor(draftProduct()).map(c => ({
         value: c,
         plate: Shirt.draw(Object.assign(look(draftProduct(), c), { front: decoDraw(draft.front) })),
@@ -1702,7 +1702,7 @@
     const opts = { front: embed(draft.front), back: embed(draft.back), sidePrints: embed(draft.side), rightPrints: embed(draft.right), outline: true };
     // front and back, plus each side view that has a print
     const shown = ['front', 'back'].concat(['side', 'right'].filter(s => hasView(p, s) && (draft[s] || []).length));
-    const W = 120 + 840 * shown.length, H = 1100;
+    const W = 120 + 840 * shown.length, H = 1150;
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
@@ -1737,6 +1737,8 @@
           if (!list.length) { ctx.fillText(SIDE_NAME[s] + ': plain', x, 1010); return; }
           list.forEach((d, i) => ctx.fillText(`${i + 1}. ${printText(d, false, s, p)}`, x, 1000 + i * 26, 800));
         });
+        // Colour disclaimer along the bottom
+        if (C.colorNote) { ctx.fillStyle = '#6B6B6B'; ctx.font = '500 20px Archivo, sans-serif'; ctx.fillText(C.colorNote, 80, 1128, W - 160); }
         cv.toBlob(blob => {
           if (!blob) { status.textContent = 'Your browser could not make the picture.'; return; }
           const a = document.createElement('a');
@@ -1818,7 +1820,7 @@
       `<div class="mock-sides"><figure>${face('front')}<figcaption><strong>Front</strong>${legend('front')}</figcaption></figure>` +
       `<figure>${face('back')}<figcaption><strong>Back</strong>${legend('back')}</figcaption></figure>` +
       ['side', 'right'].filter(s => m[s].length).map(s => `<figure>${face(s)}<figcaption><strong>${SIDE_NAME[s]}</strong>${legend(s)}</figcaption></figure>`).join('') + `</div>` +
-      `<p class="mock-note">Placements as picked in the order builder. Own spots are measured on a size M. ` +
+      `<p class="mock-note">${esc(C.colorNote || '')} Placements as picked in the order builder. Own spots are measured on a size M. ` +
       `Dashed "your design" boxes show where the customer's own artwork goes; the artwork itself comes by email.</p></div>`;
     document.body.appendChild(box);
     box.querySelector('[data-close]').addEventListener('click', () => {
@@ -1930,6 +1932,7 @@
       $('#lineup-desc').textContent = `${prod.fabric.charAt(0).toUpperCase() + prod.fabric.slice(1)}. ${sizes}, ${lowest(prod) == null ? 'price on request' : `from ${peso(lowest(prod))} a piece`}.`;
       $('#lineup-features').innerHTML = prod.features.map(f => `<li>${esc(f)}</li>`).join('');
       $('#swatch-name').textContent = cname(color);
+      if (C.colorNote) $('#swatch-note').textContent = C.colorNote;
       $('#lineup-spec').hidden = !prod.photo;
       if (prod.photo) $('#lineup-spec').setAttribute('href', prod.photo);
       tabs.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', t.dataset.id === prod.id ? 'true' : 'false'));

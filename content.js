@@ -239,6 +239,8 @@ const SITE_CONTENT = {
   // name = our Jolly colour name (also used in photo file names, keep it).
   // plain = the everyday name customers know. The site shows "Plain (Jolly)",
   // e.g. "Cream (Turtle Dove)". White and Black need no plain name.
+  // Shown beside the colour picker, the swatches and every mockup.
+  colorNote: "Colours may vary slightly from photos due to lighting and screen settings. Mockups are for reference.",
   colors: [
     { name: "White",         hex: "#F4F2EE" },
     { name: "Turtle Dove", plain: "Cream",   hex: "#E2D3B8" },
