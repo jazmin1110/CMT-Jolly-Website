@@ -47,8 +47,11 @@ const frame=id=>{const f=document.createElement('iframe');f.style.cssText='width
 window.one=async(id,fix=true)=>{let f=frame(id);const R=[];
   try{if(!await ready(f)){LOG[id]='noload';return}let D=f.contentDocument;const t=title(D),w=want(t),sku=inputs(D).find(v=>/^F00901\d{4}/.test(v)),fo=fold(sku.slice(8,10));R.push(fo);
     let s=await state(D,fo,w);if(s.ok||!fix){LOG[id]=(s.ok?'OK ':'BAD ')+fo+' '+s.txt;return}
-    R.push('('+s.txt+')');await photos(f,fo,R,s.a);
-    for(let k=0;k<4;k++)for(const n in w)await pick(f,n,w[n]);
+    R.push('('+s.txt+')');
+    // Specs first: changing one makes Lazada refresh the form, which puts the old photos back. Then the photos, checked in the form before saving.
+    for(let k=0;k<4;k++)for(const n in w)await pick(f,n,w[n]);await W(6000);
+    let a1=await audit(D,fo);for(let k=0;k<3&&(a1.main||a1.vars.length);k++){await photos(f,fo,R,a1);await W(4000);a1=await audit(D,fo)}
+    if(a1.main||a1.vars.length){LOG[id]='SKIP not saved '+R.join(' ')+' photos '+a1.main+' '+a1.vars.length;return}
     const bad=Object.keys(w).filter(n=>val(D,n).toLowerCase()!==w[n].toLowerCase()),[a,b]=stk(D).split('/');
     if(bad.length||a!==b){LOG[id]='SKIP not saved '+R.join(' ')+' '+bad.map(n=>n+':'+val(D,n)).join(',');return}
     D.defaultView.__old=1;[...D.querySelectorAll('button')].find(x=>x.textContent.trim()==='Save Draft').click();
