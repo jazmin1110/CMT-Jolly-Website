@@ -109,7 +109,7 @@
   // Where a new custom spot starts: free places on the shirt, in order
   const SPOT_STARTS = [
     { cx: 200, cy: 300 }, { cx: 150, cy: 150 }, { cx: 250, cy: 150 },
-    { cx: 200, cy: 360 }, { cx: 70, cy: 120 }, { cx: 330, cy: 120 },
+    { cx: 200, cy: 240 }, { cx: 70, cy: 120 }, { cx: 330, cy: 120 },
   ];
   // On a cap, a tote or a side view the spots start on the item's own print
   // area (its first preset spot) instead
@@ -145,7 +145,7 @@
   // (scale.downUnits) from the shoulder top (HPS, the highest point of the
   // shoulder by the collar, where factories measure from) at y 28
   // (scale.hps) to the hem, for the M length. Side views use the "down"
-  // size both ways. Caps and totes give inches per unit (scale.inPerUnit).
+  // size both ways (scale.sideDownUnits when that photo is bigger). Caps and totes give inches per unit (scale.inPerUnit).
   const HPS_Y = 28, CENTRE_X = 200;
   const sizeM = prod => { const p = prod || products[0]; return p.sizes.find(z => z.size === 'M') || p.sizes[0]; };
   function unitsOf(prod, side) {
@@ -153,7 +153,10 @@
     const sc = p.scale || {};
     if (sc.inPerUnit) return { across: sc.inPerUnit, down: sc.inPerUnit, top: sc.top == null ? null : sc.top, from: sc.from || '' };
     const down = sizeM(p).length / (sc.downUnits || 376);
-    if (isSideView(side)) return { across: down, down, top: null, from: '' };
+    if (isSideView(side)) {
+      const sd = sc.sideDownUnits ? sizeM(p).length / sc.sideDownUnits : down;
+      return { across: sd, down: sd, top: null, from: '' };
+    }
     return { across: sizeM(p).width / (p.photos ? (sc.acrossUnits || 225) : 200), down, top: sc.hps || HPS_Y, from: 'HPS' };
   }
   const perUnit = (prod, side) => unitsOf(prod, side).across;
