@@ -5,7 +5,9 @@ const val=(D,n)=>{const it=fi(D,n);if(!it)return'';const s=it.querySelector('.ne
 const prev=(D,n)=>((fi(D,n)?.innerText||'').match(/Previous:\s*(.+?)\s*(Apply|$)/s)||[])[1];   // value really saved when Lazada's AI shows its own suggestion
 const pick=async(F,n,v)=>{const D=F.contentDocument,X=F.contentWindow;if(val(D,n).toLowerCase()===v.toLowerCase())return;const it=fi(D,n),s=it.querySelector('.next-select'),i=it.querySelector('input');i.focus();
   if(/auto-complete/.test(s.className)){Object.getOwnPropertyDescriptor(X.HTMLInputElement.prototype,'value').set.call(i,v);i.dispatchEvent(new X.Event('input',{bubbles:true}));i.dispatchEvent(new X.Event('change',{bubbles:true}))}else s.querySelector('.next-select-inner').click();
-  let o;await until(()=>o=[...D.querySelectorAll('.next-menu-item')].filter(x=>x.offsetParent).find(x=>x.textContent.trim().toLowerCase()===v.toLowerCase()),12000);if(o)o.click();await W(400)};
+  // a menu that is still closing can hold an option of the same name (Fit Type and Sleeves Type both have Regular): try the newest one first
+  let o=[];const find=()=>o=[...D.querySelectorAll('.next-menu-item')].filter(x=>x.offsetParent&&x.textContent.trim().toLowerCase()===v.toLowerCase()).reverse();await until(()=>find().length,12000);await W(300);find();
+  for(const x of o){x.click();if(await until(()=>val(D,n).toLowerCase()===v.toLowerCase(),1200))break}await W(400)};
 const inputs=D=>[...D.querySelectorAll('input')].map(i=>i.value);
 const stk=D=>{const v=inputs(D);const s=v.map((x,i)=>/^F009/.test(x)?v[i-1]:null).filter(x=>x!==null);return s.length+'/'+s.filter(x=>x==='10').length};
 const title=D=>inputs(D).find(v=>/^Jolly/.test(v));
