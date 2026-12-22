@@ -111,6 +111,45 @@ const SITE_CONTENT = {
       colors: [],
     },
     {
+      id: "oversized",
+      name: "Round Neck Oversized Tee",
+      shortName: "Oversized tee",
+      line: "Classics",
+      // Its own outline in shirt.js (wide body, dropped shoulders)
+      shape: "oversized",
+      // Front and back photos only (no side view yet)
+      photos: "assets/oversized",
+      views: ["front", "back"],
+      // Where the photo's sizes sit, so the inch readout matches size M
+      // (22 in wide, 28 in long): body 234 units across, 319 units from the
+      // shoulder top (HPS) to the hem
+      scale: { hps: 28, downUnits: 319, acrossUnits: 234 },
+      gsm: 220,
+      fabric: "100% pure cotton, single jersey, oversized fit",
+      features: [
+        "Heavier 220 GSM cotton for a thick, boxy drape",
+        "Dropped shoulders and wider body for a relaxed fit",
+        "Ribbed round collar",
+      ],
+      photo: "assets/jolly/oversized-price-list.jpg",
+      // From the Oversized price list (effective December 21, 2026)
+      bulkDiscounts: [
+        { min: 6,    max: 119,  off: 10 },
+        { min: 120,  max: 599,  off: 15 },
+        { min: 600,  max: 1199, off: 20 },
+        { min: 1200, max: null, off: 25 },
+      ],
+      effectivityDate: "December 21, 2026",
+      sizes: [
+        { size: "S",   width: 21, length: 27, white: 240, colored: 270 },
+        { size: "M",   width: 22, length: 28, white: 245, colored: 275 },
+        { size: "L",   width: 23, length: 28, white: 250, colored: 280 },
+        { size: "XL",  width: 24, length: 29, white: 260, colored: 290 },
+        { size: "2XL", width: 25, length: 29, white: 280, colored: 320 },
+      ],
+      colors: [],
+    },
+    {
       id: "polo",
       name: "Pique Polo Shirt",
       shortName: "Pique polo",

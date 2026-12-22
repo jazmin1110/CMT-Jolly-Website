@@ -116,7 +116,7 @@
   function freeSpot(list, side, prod) {
     const p = prod || draftProduct();
     const z = Shirt.zones[(placesFor(p, side || 'front')[0] || {}).id];
-    const own = z && (isSideView(side) || !['tee', 'polo'].includes(p.shape));
+    const own = z && (isSideView(side) || !['tee', 'oversized', 'polo'].includes(p.shape));
     const starts = own
       ? [0, -1, 1].map(k => ({ cx: z.x + z.w / 2 + k * z.w / 3, cy: z.y + z.h / 2 }))
       : SPOT_STARTS;
@@ -158,7 +158,7 @@
   }
   const perUnit = (prod, side) => unitsOf(prod, side).across;
   const perUnitDown = (prod, side) => unitsOf(prod, side).down;
-  const isShirt = prod => ['tee', 'polo', 'vneck'].includes((prod || products[0]).shape);
+  const isShirt = prod => ['tee', 'oversized', 'polo', 'vneck'].includes((prod || products[0]).shape);
   // The box the ink fills: a custom spot, the customer's picture inside a
   // preset zone, or the whole preset zone (the most it can be)
   function inkBox(d) {
