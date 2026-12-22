@@ -10,22 +10,24 @@ const inputs=D=>[...D.querySelectorAll('input')].map(i=>i.value);
 const stk=D=>{const v=inputs(D);const s=v.map((x,i)=>/^F009/.test(x)?v[i-1]:null).filter(x=>x!==null);return s.length+'/'+s.filter(x=>x==='10').length};
 const title=D=>inputs(D).find(v=>/^Jolly/.test(v));
 const want=t=>({'Clothing Material':'100% Cotton','Fit Type':/Hotpot/.test(t)?'Oversized':'Regular','Pattern':/Somebody To Love/.test(t)?'Heart':/Flamingo/.test(t)?'Flamingo':/Penguin|Koi|Hotpot|Tokyo|Beergetarian|Smoke|Break/.test(t)?'Graphic':'slogan','Details':'None','Neckline':'Round Neck','Sleeves Type':'Regular','Style':'Casual'});
-const ready=async f=>{const ok=await until(()=>{const D=f.contentDocument;return title(D)&&fi(D,'Style')&&+stk(D).split('/')[0]>0},45000);if(ok)await W(6000);return ok};
+const ready=async f=>{const ok=await until(()=>{const D=f.contentDocument;return title(D)&&fi(D,'Style')&&+stk(D).split('/')[0]>0},45000);if(ok){let p='',c=0;for(let i=0;i<20&&c<4;i++){await W(1500);const q=[...f.contentDocument.querySelectorAll('.gc-image-upload')].map(vn).join()+f.contentDocument.querySelectorAll('.gc-image-item').length;c=q===p?c+1:0;p=q}}return ok};
 const hook=X=>{if(X.__h)return;X.__h=1;const oc=X.HTMLInputElement.prototype.click;X.HTMLInputElement.prototype.click=function(){if(this.type==='file'){if(X.QF){const d=new X.DataTransfer();d.items.add(X.QF);X.QF=null;this.files=d.files;this.dispatchEvent(new X.Event('change',{bubbles:true}))}return}return oc.call(this)}};
 const vrows=D=>[...D.querySelectorAll('.gc-image-upload')].map(u=>{let p=u;for(let i=0;i<5;i++){p=p.parentElement;if(!p)break;const x=p.querySelector('input:not([type=file])');if(x)return[x.value,u]}return['',u]}).filter(x=>/ (Classic|Oversized)$/.test(x[0]));
 const vn=u=>u.querySelectorAll('.custom-sale-prop-image-item').length;
 window.LOG={};window.FIN=false;
 // Remove a photo through its own component (the hover menu does not open in covered tabs).
-const drop=el=>{let n=el[Object.keys(el).find(k=>/^__react(Fiber|Internal)/.test(k))];while(n&&!(n.memoizedProps&&n.memoizedProps.onRemove))n=n.return;n.memoizedProps.onRemove(n.memoizedProps.itemIndex)};
+const comp=el=>{const k=Object.keys(el).find(k=>/^__react(Fiber|Internal)/.test(k));let n=k&&el[k];while(n&&!(n.memoizedProps&&n.memoizedProps.onRemove))n=n.return;return n&&n.memoizedProps};
+const drop=el=>{const p=comp(el);p.onRemove(p.itemIndex)};
+const up=el=>/^(https?:)?\/\//.test((comp(el)||{}).src||'');   // true once Lazada has stored the photo (before that it is only a local preview)
 const photos=async(f,fo,R)=>{const D=f.contentDocument,X=f.contentWindow;hook(X);
-  const g=()=>D.querySelector('.gc-image-upload'),n=()=>g().querySelectorAll('.gc-image-item').length,files=[];for(const m of mains(fo))files.push(await gf(fo,m,X));
+  const g=()=>D.querySelector('.gc-image-upload'),mi=()=>[...g().querySelectorAll('.gc-image-item')],n=()=>mi().length,files=[];for(const m of mains(fo))files.push(await gf(fo,m,X));
   // Lazada allows 8 photos: keep one old photo, add the new ones, then remove the old one
-  const rm=async()=>{const c=n();g().querySelector('.image-item-actions').querySelectorAll('button')[1].click();if(!await until(()=>n()===c-1,5000))throw 'del main';await W(250)};
-  while(n()>1)await rm();const old=n();for(let j=0;j<files.length;j++){X.QF=files[j];g().querySelector('.pb-upload-card').click();if(!await until(()=>n()===old+j+1,25000))throw 'main '+j;await until(()=>!g().querySelector('.next-loading,.uploading'),8000);await W(900)}
+  const rm=async()=>{const c=n();drop(mi()[0]);if(!await until(()=>n()===c-1,8000))throw 'del main';await W(300)};
+  while(n()>1)await rm();const old=n();for(let j=0;j<files.length;j++){if(!await until(()=>g().querySelector('.pb-upload-card'),10000))throw 'no card '+j;X.QF=files[j];g().querySelector('.pb-upload-card').click();if(!await until(()=>n()===old+j+1&&mi().every(up),40000))throw 'main '+j;await W(500)}
   if(old)await rm();
-  let ok=0;for(const[l]of vrows(D)){const u=()=>vrows(D).find(x=>x[0]===l)[1];const file=await gf(fo,colfile(l),X),o=vn(u());X.QF=file;[...u().querySelectorAll('button')].find(b=>b.textContent.trim()==='Upload').click();
-    if(!await until(()=>vn(u())===o+1,25000))throw 'var '+l;await W(900);
-    for(let k=0;k<o;k++){drop(u().querySelector('.custom-sale-prop-image-item'));if(!await until(()=>vn(u())===o-k,5000))throw 'delvar '+l;await W(400)}ok++}
+  let ok=0;for(const[l]of vrows(D)){const u=()=>vrows(D).find(x=>x[0]===l)[1],vi=()=>[...u().querySelectorAll('.custom-sale-prop-image-item')];const file=await gf(fo,colfile(l),X),o=vn(u());let b;if(!await until(()=>b=[...u().querySelectorAll('button')].find(b=>b.textContent.trim()==='Upload'),8000))throw 'no upload '+l;X.QF=file;b.click();
+    if(!await until(()=>vn(u())===o+1&&vi().every(up),40000))throw 'var '+l;await W(400);
+    for(let k=0;k<o;k++){drop(vi()[0]);if(!await until(()=>vn(u())===o-k,8000))throw 'delvar '+l;await W(300)}ok++}
   R.push('main '+n()+' vars '+ok)};
 // Chrome pauses animation frames in tabs that are covered or in the background, and Lazada's hover menus wait for them: use a worker timer instead.
 const wake=async f=>{let last;while(f.isConnected){const X=f.contentWindow;if(X&&X.document!==last){last=X.document;let r=0;X.requestAnimationFrame=cb=>{const x=X;W(16).then(()=>cb(x.performance.now()));return++r};X.cancelAnimationFrame=()=>{}}await W(20)}};
