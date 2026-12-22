@@ -33,6 +33,11 @@
   // come in (caps and totes: content.js extraColors)
   const ALL_COLORS = C.colors.concat(C.extraColors || []);
   const findColor = name => ALL_COLORS.find(c => c.name === name) || null;
+  // What customers read: the everyday name first, our Jolly name in brackets,
+  // e.g. "Cream (Turtle Dove)". c.name stays the internal key.
+  const cname = c => (c && c.plain ? `${c.plain} (${c.name})` : (c ? c.name : ''));
+  // Same, for HTML: the Jolly name in brackets is smaller and lighter.
+  const cnameHTML = c => (c && c.plain ? `${esc(c.plain)} <small class="jname">(${esc(c.name)})</small>` : esc(c ? c.name : ''));
   function colorsFor(p) {
     if (!p || !p.colors || !p.colors.length) return C.colors;
     return p.colors.map(findColor).filter(Boolean);
@@ -340,12 +345,12 @@
       label: 'Colour',
       // an item can word this itself (the tote: the colour is its handles and base)
       question: () => draftProduct().colorQuestion || 'Pick a colour',
-      hint: () => draftProduct().colorHint || 'Coloured shirts cost a little more than white.',
+      hint: () => `${draftProduct().colorHint || 'Coloured shirts cost a little more than white.'} ${C.colorNote || ''}`.trim(),
       items: () => colorsFor(draftProduct()).map(c => ({
         value: c,
         plate: Shirt.draw(Object.assign(look(draftProduct(), c), { front: decoDraw(draft.front) })),
-        name: c.name,
-        price: '',
+        name: c.plain || c.name,
+        price: c.name,   // the Jolly name underneath (White and Black repeat it, so every tile matches)
       })),
     },
     {
@@ -651,7 +656,7 @@
     const p = draftProduct();
     const color = draftColor();
     el.sizeSheet.innerHTML =
-      `<div class="ss-head"><span>${esc(p.shortName || p.name)} · ${esc(color.name)}</span><span>${!hasPrice(p) ? 'Price' : isWhite(color) ? 'White price' : 'Coloured price'}</span></div>` +
+      `<div class="ss-head"><span>${esc(p.shortName || p.name)} · ${cnameHTML(color)}</span><span>${!hasPrice(p) ? 'Price' : isWhite(color) ? 'White price' : 'Coloured price'}</span></div>` +
       `<ul class="ss-rows">` +
       p.sizes.map(s => {
         const q = draft.sizes[s.size] || 0;
@@ -701,7 +706,7 @@
   // ---------------------------------------------------------------------------
   function stepValue(key) {
     if (key === 'product') return draft.product ? (draft.product.shortName || draft.product.name) : '';
-    if (key === 'color') return draft.color ? draft.color.name : '';
+    if (key === 'color') return draft.color ? (draft.color.plain || draft.color.name) : '';
     if (SIDES.includes(key)) {
       const list = draft[key];
       if (!list) return '';
@@ -986,7 +991,7 @@
     renderArtBar();
 
     const bits = [p.shortName || p.name];
-    if (draft.color) bits.push(draft.color.name);
+    if (draft.color) bits.push(cname(draft.color));
     const side = draft[view];
     if (side) bits.push(SIDE_NAME[view] + ': ' + decoText(side, false, view, p));
     el.stageNote.textContent = bits.join(' · ');
@@ -1037,7 +1042,7 @@
     const pick = (chosen, text, fallback) => (chosen ? [text, false] : n ? [fallback + ' (default)', true] : [null, false]);
     const rows = [
       ['product', 'Item', ...pick(draft.product, draft.product && (draft.product.shortName || draft.product.name), draftProduct().shortName || draftProduct().name)],
-      ['color', 'Colour', ...pick(draft.color, draft.color && draft.color.name, draftColor().name)],
+      ['color', 'Colour', ...pick(draft.color, draft.color && cname(draft.color), cname(draftColor()))],
       ['front', 'Front', ...pick(draft.front, draft.front && decoText(draft.front, false, 'front'), 'Plain')],
       ['back', 'Back', ...pick(draft.back, draft.back && decoText(draft.back, false, 'back'), 'Plain')],
       ...['side', 'right'].filter(s => hasView(draftProduct(), s))
@@ -1051,7 +1056,7 @@
       `<dl class="slip-lines">` +
       rows.map(([k, label, val, dflt]) =>
         `<div class="line${val ? (dflt ? ' default' : ' filled') : ''}${k === justSet ? ' just' : ''}">` +
-        `<dt><button type="button" data-step="${k}">${label}</button></dt><dd>${val ? esc(val) : '—'}</dd></div>`
+        `<dt><button type="button" data-step="${k}">${label}</button></dt><dd>${val ? (k === 'color' ? cnameHTML(draft.color || draftColor()) : esc(val)) : '—'}</dd></div>`
       ).join('') + `</dl>`;
     el.draftBox.querySelectorAll('button[data-step]').forEach(b => {
       b.addEventListener('click', () => goTo(STEPS.findIndex(s => s.key === b.dataset.step)));
@@ -1068,7 +1073,7 @@
       `<ul>` + g.items.map(it =>
         `<li class="oi${it.id === editingId ? ' editing' : ''}">` +
         `<span class="oi-dot" style="--sw:${it.color.hex}" aria-hidden="true"></span>` +
-        `<span class="oi-main"><strong>${esc(it.product.shortName || it.product.name)}, ${esc(it.color.name)}</strong>` +
+        `<span class="oi-main"><strong>${esc(it.product.shortName || it.product.name)}, ${cnameHTML(it.color)}</strong>` +
         `<span class="oi-sizes">${esc(sizeLine(it))}</span>` +
         `<span class="oi-acts">${it.id === editingId ? '<em>Being changed above</em>' : `<button type="button" data-edit="${it.id}">Edit</button>`}<button type="button" data-remove="${it.id}">Remove</button></span></span>` +
         `<span class="oi-num"><strong>${pcs(piecesOf(it))}</strong> pcs<br>${priceText(it)}</span>` +
@@ -1141,7 +1146,7 @@
       ['side', 'right'].forEach(s => { if (g[s].length) out.push(`  ${SIDE_NAME[s]}: ${decoText(g[s], true, s, prod)}`); });
       if (printsOf(g).length) out.push(`  Mockup with the placements: ${mockupLink(prod, g.items[0].color, g.front, g.back, g.side, g.right)}`);
       g.items.forEach(it => {
-        out.push(`  - ${it.product.name}, ${it.color.name}${it.product.colorWord ? ' ' + it.product.colorWord : ''}: ${sizeLine(it)} (${pcs(piecesOf(it))} pcs, ${hasPrice(it.product) ? peso(retailOf(it)) : 'price to quote'})`);
+        out.push(`  - ${it.product.name}, ${cname(it.color)}${it.product.colorWord ? ' ' + it.product.colorWord : ''}: ${sizeLine(it)} (${pcs(piecesOf(it))} pcs, ${hasPrice(it.product) ? peso(retailOf(it)) : 'price to quote'})`);
       });
       out.push('');
     });
@@ -1699,7 +1704,7 @@
     const opts = { front: embed(draft.front), back: embed(draft.back), sidePrints: embed(draft.side), rightPrints: embed(draft.right), outline: true };
     // front and back, plus each side view that has a print
     const shown = ['front', 'back'].concat(['side', 'right'].filter(s => hasView(p, s) && (draft[s] || []).length));
-    const W = 120 + 840 * shown.length, H = 1100;
+    const W = 120 + 840 * shown.length, H = 1150;
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
@@ -1726,7 +1731,7 @@
         ctx.fillText('jolly', 80, 100);
         ctx.fillStyle = '#1E1E1E';
         ctx.font = '700 32px Archivo, sans-serif';
-        ctx.fillText(`${p.name} · ${color.name}`, 260, 96);
+        ctx.fillText(`${p.name} · ${cname(color)}`, 260, 96);
         // A numbered list under each side, matching the tags on the prints
         ctx.font = '600 22px Archivo, sans-serif';
         shown.map((s, n) => [s, 80 + n * 840]).forEach(([s, x]) => {
@@ -1734,6 +1739,8 @@
           if (!list.length) { ctx.fillText(SIDE_NAME[s] + ': plain', x, 1010); return; }
           list.forEach((d, i) => ctx.fillText(`${i + 1}. ${printText(d, false, s, p)}`, x, 1000 + i * 26, 800));
         });
+        // Colour disclaimer along the bottom
+        if (C.colorNote) { ctx.fillStyle = '#6B6B6B'; ctx.font = '500 20px Archivo, sans-serif'; ctx.fillText(C.colorNote, 80, 1128, W - 160); }
         cv.toBlob(blob => {
           if (!blob) { status.textContent = 'Your browser could not make the picture.'; return; }
           const a = document.createElement('a');
@@ -1810,12 +1817,12 @@
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'Order mockup');
     box.innerHTML =
-      `<div class="mock-card"><div class="mock-head"><h2>${esc(m.product.name)} · ${esc(m.color.name)}</h2>` +
+      `<div class="mock-card"><div class="mock-head"><h2>${esc(m.product.name)} · ${cnameHTML(m.color)}</h2>` +
       `<button type="button" class="btn btn-paper" data-close>Close</button></div>` +
       `<div class="mock-sides"><figure>${face('front')}<figcaption><strong>Front</strong>${legend('front')}</figcaption></figure>` +
       `<figure>${face('back')}<figcaption><strong>Back</strong>${legend('back')}</figcaption></figure>` +
       ['side', 'right'].filter(s => m[s].length).map(s => `<figure>${face(s)}<figcaption><strong>${SIDE_NAME[s]}</strong>${legend(s)}</figcaption></figure>`).join('') + `</div>` +
-      `<p class="mock-note">Placements as picked in the order builder. Own spots are measured on a size M. ` +
+      `<p class="mock-note">${esc(C.colorNote || '')} Placements as picked in the order builder. Own spots are measured on a size M. ` +
       `Dashed "your design" boxes show where the customer's own artwork goes; the artwork itself comes by email.</p></div>`;
     document.body.appendChild(box);
     box.querySelector('[data-close]').addEventListener('click', () => {
@@ -1926,17 +1933,18 @@
       const sizes = prod.sizes.length > 1 ? `Sizes ${prod.sizes[0].size} to ${prod.sizes[prod.sizes.length - 1].size}` : prod.sizes[0].size;
       $('#lineup-desc').textContent = `${prod.fabric.charAt(0).toUpperCase() + prod.fabric.slice(1)}. ${sizes}, ${lowest(prod) == null ? 'price on request' : `from ${peso(lowest(prod))} a piece`}.`;
       $('#lineup-features').innerHTML = prod.features.map(f => `<li>${esc(f)}</li>`).join('');
-      $('#swatch-name').textContent = color.name;
+      $('#swatch-name').innerHTML = cnameHTML(color);
+      if (C.colorNote) $('#swatch-note').textContent = C.colorNote;
       $('#lineup-spec').hidden = !prod.photo;
       if (prod.photo) $('#lineup-spec').setAttribute('href', prod.photo);
       tabs.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', t.dataset.id === prod.id ? 'true' : 'false'));
       $('#swatches').innerHTML = list.map(c =>
-        `<button type="button" role="radio" data-name="${esc(c.name)}" style="--sw:${c.hex}" aria-label="${esc(c.name)}" aria-checked="${c === color ? 'true' : 'false'}"></button>`
+        `<button type="button" role="radio" data-name="${esc(c.name)}" style="--sw:${c.hex}" aria-label="${esc(cname(c))}" aria-checked="${c === color ? 'true' : 'false'}"></button>`
       ).join('');
       $('#swatches').querySelectorAll('[role=radio]').forEach(r => {
         r.addEventListener('click', () => { color = findColor(r.dataset.name); draw(); });
-        r.addEventListener('mouseenter', () => { $('#swatch-name').textContent = r.dataset.name; });
-        r.addEventListener('mouseleave', () => { $('#swatch-name').textContent = color.name; });
+        r.addEventListener('mouseenter', () => { $('#swatch-name').innerHTML = cnameHTML(findColor(r.dataset.name)); });
+        r.addEventListener('mouseleave', () => { $('#swatch-name').innerHTML = cnameHTML(color); });
       });
     };
     tabs.innerHTML = products.map(p => `<button type="button" role="tab" data-id="${p.id}">${esc(p.shortName || p.name)}</button>`).join('');

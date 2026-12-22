@@ -236,17 +236,22 @@ const SITE_CONTENT = {
   // COLOURS (the Jolly Color Collection)
   // ==========================================================================
   // name = what customers see, hex = the colour of the drawing.
+  // name = our Jolly colour name (also used in photo file names, keep it).
+  // plain = the everyday name customers know. The site shows "Plain (Jolly)",
+  // e.g. "Cream (Turtle Dove)". White and Black need no plain name.
+  // Shown beside the colour picker, the swatches and every mockup.
+  colorNote: "Colours may vary slightly from photos due to lighting and screen settings. Mockups are for reference.",
   colors: [
     { name: "White",         hex: "#F4F2EE" },
-    { name: "Turtle Dove",   hex: "#E2D3B8" },
-    { name: "Gargoyle",      hex: "#58534F" },
-    { name: "Cork",          hex: "#5E3F2D" },
-    { name: "Estate Blue",   hex: "#18204F" },
-    { name: "Snorkel Blue",  hex: "#0C3DB4" },
-    { name: "Pastel Yellow", hex: "#F5DF66" },
-    { name: "First Blush",   hex: "#F5A2AD" },
-    { name: "True Red",      hex: "#B0121F" },
-    { name: "Jolly Green",   hex: "#0B6B2C" },
+    { name: "Turtle Dove", plain: "Cream",   hex: "#E2D3B8" },
+    { name: "Gargoyle", plain: "Charcoal Gray",      hex: "#58534F" },
+    { name: "Cork", plain: "Brown",          hex: "#5E3F2D" },
+    { name: "Estate Blue", plain: "Navy Blue",   hex: "#18204F" },
+    { name: "Snorkel Blue", plain: "Royal Blue",  hex: "#0C3DB4" },
+    { name: "Pastel Yellow", plain: "Light Yellow", hex: "#F5DF66" },
+    { name: "First Blush", plain: "Pink",   hex: "#F5A2AD" },
+    { name: "True Red", plain: "Red",      hex: "#B0121F" },
+    { name: "Jolly Green", plain: "Green",   hex: "#0B6B2C" },
     { name: "Black",         hex: "#161517" },
   ],
   // Extra colours that only some items come in (caps and totes for now).
@@ -321,7 +326,7 @@ const SITE_CONTENT = {
       {
         figure: "11",
         title: "colours",
-        description: "From White and Turtle Dove to True Red and Jolly Green.",
+        description: "From White and Cream (Turtle Dove) to Red (True Red) and Green (Jolly Green).",
       },
       {
         figure: "195",
