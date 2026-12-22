@@ -19,29 +19,39 @@ window.LOG=window.LOG||{};window.FIN=false;
 const comp=el=>{const k=Object.keys(el).find(k=>/^__react(Fiber|Internal)/.test(k));let n=k&&el[k];while(n&&!(n.memoizedProps&&n.memoizedProps.onRemove))n=n.return;return n&&n.memoizedProps};
 const drop=el=>{const p=comp(el);p.onRemove(p.itemIndex)};
 const up=el=>/^(https?:)?\/\//.test((comp(el)||{}).src||'');   // true once Lazada has stored the photo (before that it is only a local preview)
-const photos=async(f,fo,R)=>{const D=f.contentDocument,X=f.contentWindow;hook(X);
+const photos=async(f,fo,R,need)=>{const D=f.contentDocument,X=f.contentWindow;hook(X);
   const g=()=>D.querySelector('.gc-image-upload'),mi=()=>[...g().querySelectorAll('.gc-image-item')],n=()=>mi().length,files=[];for(const m of mains(fo))files.push(await gf(fo,m,X));
   // Lazada allows 8 photos: keep one old photo, add the new ones, then remove the old one
-  const rm=async()=>{const c=n();drop(mi()[0]);if(!await until(()=>n()===c-1,8000))throw 'del main';await W(300)};
-  while(n()>1)await rm();const old=n();for(let j=0;j<files.length;j++){if(!await until(()=>g().querySelector('.pb-upload-card'),10000))throw 'no card '+j;X.QF=files[j];g().querySelector('.pb-upload-card').click();if(!await until(()=>n()===old+j+1&&mi().every(up),90000))throw 'main '+j;await W(500)}
-  if(old)await rm();
-  let ok=0;for(const[l]of vrows(D)){const u=()=>vrows(D).find(x=>x[0]===l)[1],vi=()=>[...u().querySelectorAll('.custom-sale-prop-image-item')];const file=await gf(fo,colfile(l),X),o=vn(u());let b;if(!await until(()=>b=[...u().querySelectorAll('button')].find(b=>b.textContent.trim()==='Upload'),8000))throw 'no upload '+l;X.QF=file;b.click();
+  const rm=async i=>{const c=n();drop(mi()[i<0?n()-1:i]);if(!await until(()=>n()===c-1,8000))throw 'del main';await W(300)};
+  if(need.main){while(n()>1)await rm(-1);const old=n();for(let j=0;j<files.length;j++){if(!await until(()=>g().querySelector('.pb-upload-card'),10000))throw 'no card '+j;X.QF=files[j];g().querySelector('.pb-upload-card').click();if(!await until(()=>n()===old+j+1&&mi().every(up),90000))throw 'main '+j;await W(500)}
+  if(old)await rm(0)}
+  let ok=0;for(const[l]of vrows(D)){if(!need.vars.includes(l))continue;const u=()=>vrows(D).find(x=>x[0]===l)[1],vi=()=>[...u().querySelectorAll('.custom-sale-prop-image-item')];const file=await gf(fo,colfile(l),X),o=vn(u());let b;if(!await until(()=>b=[...u().querySelectorAll('button')].find(b=>b.textContent.trim()==='Upload'),8000))throw 'no upload '+l;X.QF=file;b.click();
     if(!await until(()=>vn(u())===o+1&&vi().every(up),90000))throw 'var '+l;await W(400);
     for(let k=0;k<o;k++){drop(vi()[0]);if(!await until(()=>vn(u())===o-k,8000))throw 'delvar '+l;await W(300)}ok++}
   R.push('main '+n()+' vars '+ok)};
 // Chrome pauses animation frames in tabs that are covered or in the background, and Lazada's hover menus wait for them: use a worker timer instead.
 const wake=async f=>{let last;while(f.isConnected){const X=f.contentWindow;if(X&&X.document!==last){last=X.document;let r=0;X.requestAnimationFrame=cb=>{const x=X;W(16).then(()=>cb(x.performance.now()));return++r};X.cancelAnimationFrame=()=>{}}await W(20)}};
+// Compare a draft's photos with the current files (48 px thumbnails): which ones are missing, doubled or different?
+const sig=async src=>{const m=await createImageBitmap(await (await fetch(src)).blob()),c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d');x.drawImage(m,0,0,48,48);return x.getImageData(0,0,48,48).data};
+const dif=(a,b)=>{let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length};
+const same=async(el,fo,n)=>{const p=comp(el);if(!p||!p.src)return false;return dif(await sig(p.src),await sig(B+SHOP+'/'+fo+'/'+n))<1.2};
+const audit=async(D,fo)=>{const m=[...D.querySelector('.gc-image-upload').querySelectorAll('.gc-image-item')],ms=mains(fo),vars=[];let main=m.length!==ms.length;for(let i=0;i<ms.length&&!main;i++)main=!await same(m[i],fo,ms[i]);
+  for(const[l,u]of vrows(D)){const v=[...u.querySelectorAll('.custom-sale-prop-image-item')];if(v.length!==1||!await same(v[0],fo,colfile(l)))vars.push(l)}return{main,vars,n:vrows(D).length}};
+const good=(D,w)=>Object.keys(w).filter(n=>val(D,n).toLowerCase()!==w[n].toLowerCase()&&(prev(D,n)||'').toLowerCase()!==w[n].toLowerCase());
+const state=async(D,fo,w)=>{const a=await audit(D,fo),o=good(D,w),s=stk(D),[x,y]=s.split('/');return{a,ok:!a.main&&!a.vars.length&&!o.length&&x===y,txt:'stock '+s+' main '+(a.main?'WRONG':'ok')+' vars '+(a.n-a.vars.length)+'/'+a.n+(o.length?' SPECS '+o.map(n=>n+':'+val(D,n)).join(','):'')}};
 const frame=id=>{const f=document.createElement('iframe');f.style.cssText='width:1300px;height:900px;position:absolute;left:-5000px;top:0';f.src='/apps/product/publish?draftId='+id;document.body.append(f);wake(f);return f};
-window.one=async(id,doPhotos=true)=>{let f=frame(id);const R=[];
-  try{if(!await ready(f)){LOG[id]='noload';return}let D=f.contentDocument;const t=title(D),w=want(t),sku=inputs(D).find(v=>/^F00901\d{4}/.test(v)),fo=fold(sku.slice(8,10));R.push(fo,t.slice(6,24));
-    if(doPhotos)await photos(f,fo,R);
+// Open a draft, check it, fix only what is wrong, Save Draft, then check a fresh copy.
+window.one=async(id,fix=true)=>{let f=frame(id);const R=[];
+  try{if(!await ready(f)){LOG[id]='noload';return}let D=f.contentDocument;const t=title(D),w=want(t),sku=inputs(D).find(v=>/^F00901\d{4}/.test(v)),fo=fold(sku.slice(8,10));R.push(fo);
+    let s=await state(D,fo,w);if(s.ok||!fix){LOG[id]=(s.ok?'OK ':'BAD ')+fo+' '+s.txt;return}
+    R.push('('+s.txt+')');await photos(f,fo,R,s.a);
     for(let k=0;k<4;k++)for(const n in w)await pick(f,n,w[n]);
-    const bad=Object.keys(w).filter(n=>val(D,n).toLowerCase()!==w[n].toLowerCase());const st=stk(D),[a,b]=st.split('/');
-    if(bad.length||a!==b){LOG[id]='SKIP not saved '+R.join(' ')+' '+st+' '+bad.map(n=>n+':'+val(D,n)).join(',');return}
+    const bad=Object.keys(w).filter(n=>val(D,n).toLowerCase()!==w[n].toLowerCase()),[a,b]=stk(D).split('/');
+    if(bad.length||a!==b){LOG[id]='SKIP not saved '+R.join(' ')+' '+bad.map(n=>n+':'+val(D,n)).join(',');return}
     D.defaultView.__old=1;[...D.querySelectorAll('button')].find(x=>x.textContent.trim()==='Save Draft').click();
-    // Lazada sometimes reloads the form after a save and sometimes only shows a message: either way, check in a fresh copy
-    const re=await until(()=>!f.contentWindow.__old||/Save Success/i.test([...D.querySelectorAll('.next-message')].map(x=>x.innerText).join()),60000);await W(1500);f.remove();f=frame(id);if(!await ready(f)){LOG[id]='CHECK '+R.join(' ')+' saved '+re;return}
-    D=f.contentDocument;const v=vrows(D);const off=Object.keys(w).filter(n=>val(D,n).toLowerCase()!==w[n].toLowerCase()&&(prev(D,n)||'').toLowerCase()!==w[n].toLowerCase());
-    LOG[id]='ok '+R.join(' ')+' stock '+stk(D)+' | after: main '+D.querySelector('.gc-image-upload').querySelectorAll('.gc-image-item').length+' vars '+v.filter(x=>vn(x[1])===1).length+'/'+v.length+(off.length?' OFF '+off.map(n=>n+':'+val(D,n)).join(','):'')
+    // Lazada sometimes reloads the form after a save and sometimes only shows a message
+    const re=await until(()=>!f.contentWindow.__old||/Save Success/i.test([...D.querySelectorAll('.next-message')].map(x=>x.innerText).join()),60000);await W(1500);f.remove();f=frame(id);
+    if(!await ready(f)){LOG[id]='CHECK '+R.join(' ')+' saved '+re;return}
+    s=await state(f.contentDocument,fo,w);LOG[id]=(s.ok?'OK ':'BAD ')+fo+' '+s.txt+' (fixed)'
   }catch(e){LOG[id]='ERR not saved '+R.join(' ')+' '+e}finally{f.remove()}};
-window.run=async ids=>{for(let k=0;k<3;k++)for(const id of ids){const m=/after: main \d+ vars (\d+)\/(\d+)$/.exec(LOG[id]||'');if(!m||m[1]!==m[2])await one(id)}window.FIN=true};
+window.run=async(ids,fix=true)=>{window.FIN=false;for(let k=0;k<(fix?4:1);k++)for(const id of ids)if(!/^OK/.test(LOG[id]||''))await one(id,fix);window.FIN=true};
