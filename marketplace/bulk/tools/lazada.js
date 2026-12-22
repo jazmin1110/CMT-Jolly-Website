@@ -15,6 +15,8 @@ const hook=X=>{if(X.__h)return;X.__h=1;const oc=X.HTMLInputElement.prototype.cli
 const vrows=D=>[...D.querySelectorAll('.gc-image-upload')].map(u=>{let p=u;for(let i=0;i<5;i++){p=p.parentElement;if(!p)break;const x=p.querySelector('input:not([type=file])');if(x)return[x.value,u]}return['',u]}).filter(x=>/ (Classic|Oversized)$/.test(x[0]));
 const vn=u=>u.querySelectorAll('.custom-sale-prop-image-item').length;
 window.LOG={};window.FIN=false;
+// Remove a photo through its own component (the hover menu does not open in covered tabs).
+const drop=el=>{let n=el[Object.keys(el).find(k=>/^__react(Fiber|Internal)/.test(k))];while(n&&!(n.memoizedProps&&n.memoizedProps.onRemove))n=n.return;n.memoizedProps.onRemove(n.memoizedProps.itemIndex)};
 const photos=async(f,fo,R)=>{const D=f.contentDocument,X=f.contentWindow;hook(X);
   const g=()=>D.querySelector('.gc-image-upload'),n=()=>g().querySelectorAll('.gc-image-item').length,files=[];for(const m of mains(fo))files.push(await gf(fo,m,X));
   // Lazada allows 8 photos: keep one old photo, add the new ones, then remove the old one
@@ -23,10 +25,7 @@ const photos=async(f,fo,R)=>{const D=f.contentDocument,X=f.contentWindow;hook(X)
   if(old)await rm();
   let ok=0;for(const[l]of vrows(D)){const u=()=>vrows(D).find(x=>x[0]===l)[1];const file=await gf(fo,colfile(l),X),o=vn(u());X.QF=file;[...u().querySelectorAll('button')].find(b=>b.textContent.trim()==='Upload').click();
     if(!await until(()=>vn(u())===o+1,25000))throw 'var '+l;await W(900);
-    for(let k=0;k<o;k++){const im=u().querySelector('.custom-sale-prop-image-item');D.querySelectorAll('.next-overlay-wrapper .image-actions').forEach(a=>a.closest('.next-overlay-wrapper').setAttribute('data-old','1'));
-      for(const e of[im,im.firstElementChild])for(const t of['mouseover','mousemove'])e.dispatchEvent(new X.MouseEvent(t,{bubbles:true,view:X}));
-      let b;await until(()=>b=D.querySelector('.next-overlay-wrapper:not([data-old]) .image-actions .next-icon-ashbin'),4000);if(!b)throw 'nobin '+l;b.closest('button').click();
-      if(!await until(()=>vn(u())===o-k,5000))throw 'delvar '+l;im.dispatchEvent(new X.MouseEvent('mouseout',{bubbles:true,view:X}));await W(500)}ok++}
+    for(let k=0;k<o;k++){drop(u().querySelector('.custom-sale-prop-image-item'));if(!await until(()=>vn(u())===o-k,5000))throw 'delvar '+l;await W(400)}ok++}
   R.push('main '+n()+' vars '+ok)};
 // Chrome pauses animation frames in tabs that are covered or in the background, and Lazada's hover menus wait for them: use a worker timer instead.
 const wake=async f=>{let last;while(f.isConnected){const X=f.contentWindow;if(X&&X.document!==last){last=X.document;let r=0;X.requestAnimationFrame=cb=>{const x=X;W(16).then(()=>cb(x.performance.now()));return++r};X.cancelAnimationFrame=()=>{}}await W(20)}};
