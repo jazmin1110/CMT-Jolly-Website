@@ -50,15 +50,15 @@ window.one=async(id,fix=true)=>{let f=frame(id);const R=[];
     R.push('('+s.txt+')');
     // Specs first: changing one makes Lazada refresh the form, which puts the old photos back. Then the photos, checked in the form before saving.
     for(let k=0;k<4;k++)for(const n in w)await pick(f,n,w[n]);await W(6000);
-    let a1=await audit(D,fo);for(let k=0;k<3&&(a1.main||a1.vars.length);k++){await photos(f,fo,R,a1);await W(4000);a1=await audit(D,fo)}
+    // Lazada copies each new colour photo to its size rows slowly: saving before that is done stores the old photo, so wait 35 s after the swap.
+    let a1=await audit(D,fo);for(let k=0;k<3&&(a1.main||a1.vars.length);k++){await photos(f,fo,R,a1);await W(35000);a1=await audit(D,fo)}
     if(a1.main||a1.vars.length){LOG[id]='SKIP not saved '+R.join(' ')+' photos '+a1.main+' '+a1.vars.length;return}
     const bad=Object.keys(w).filter(n=>val(D,n).toLowerCase()!==w[n].toLowerCase()),[a,b]=stk(D).split('/');
     if(bad.length||a!==b){LOG[id]='SKIP not saved '+R.join(' ')+' '+bad.map(n=>n+':'+val(D,n)).join(',');return}
     D.defaultView.__old=1;[...D.querySelectorAll('button')].find(x=>x.textContent.trim()==='Save Draft').click();
     // Lazada sometimes reloads the form after a save and sometimes only shows a message
     const re=await until(()=>!f.contentWindow.__old||/Save Success/i.test([...D.querySelectorAll('.next-message')].map(x=>x.innerText).join()),60000);
-    // Reopening the draft right after a save brings the old colour photos back, so give Lazada time to store it first
-    await W(20000);f.remove();await W(5000);f=frame(id);
+    await W(5000);f.remove();f=frame(id);
     if(!await ready(f)){LOG[id]='CHECK '+R.join(' ')+' saved '+re;return}
     s=await state(f.contentDocument,fo,w);LOG[id]=(s.ok?'OK ':'BAD ')+fo+' '+s.txt+' (fixed)'
   }catch(e){LOG[id]='ERR not saved '+R.join(' ')+' '+e}finally{f.remove()}};
