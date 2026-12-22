@@ -28,7 +28,9 @@ const photos=async(f,fo,R)=>{const D=f.contentDocument,X=f.contentWindow;hook(X)
       let b;await until(()=>b=D.querySelector('.next-overlay-wrapper:not([data-old]) .image-actions .next-icon-ashbin'),4000);if(!b)throw 'nobin '+l;b.closest('button').click();
       if(!await until(()=>vn(u())===o-k,5000))throw 'delvar '+l;im.dispatchEvent(new X.MouseEvent('mouseout',{bubbles:true,view:X}));await W(500)}ok++}
   R.push('main '+n()+' vars '+ok)};
-window.one=async(id,doPhotos=true)=>{const f=document.createElement('iframe');f.style.cssText='width:1300px;height:900px;position:absolute;left:-5000px;top:0';f.src='/apps/product/publish?draftId='+id;document.body.append(f);const R=[];
+// Chrome pauses animation frames in tabs that are covered or in the background, and Lazada's hover menus wait for them: use a worker timer instead.
+const wake=async f=>{let last;while(f.isConnected){const X=f.contentWindow;if(X&&X.document!==last){last=X.document;let r=0;X.requestAnimationFrame=cb=>{const x=X;W(16).then(()=>cb(x.performance.now()));return++r};X.cancelAnimationFrame=()=>{}}await W(20)}};
+window.one=async(id,doPhotos=true)=>{const f=document.createElement('iframe');f.style.cssText='width:1300px;height:900px;position:absolute;left:-5000px;top:0';f.src='/apps/product/publish?draftId='+id;document.body.append(f);wake(f);const R=[];
   try{if(!await ready(f)){LOG[id]='noload';return}let D=f.contentDocument;const t=title(D),w=want(t),sku=inputs(D).find(v=>/^F00901\d{4}/.test(v)),fo=fold(sku.slice(8,10));R.push(fo,t.slice(6,24));
     if(doPhotos)await photos(f,fo,R);
     for(let k=0;k<2;k++)for(const n in w)await pick(f,n,w[n]);
@@ -39,4 +41,4 @@ window.one=async(id,doPhotos=true)=>{const f=document.createElement('iframe');f.
     D=f.contentDocument;const v=vrows(D);const off=Object.keys(w).filter(n=>val(D,n).toLowerCase()!==w[n].toLowerCase()&&(prev(D,n)||'').toLowerCase()!==w[n].toLowerCase());
     LOG[id]='ok '+R.join(' ')+' stock '+stk(D)+' | after: main '+D.querySelector('.gc-image-upload').querySelectorAll('.gc-image-item').length+' vars '+v.filter(x=>vn(x[1])===1).length+'/'+v.length+(off.length?' OFF '+off.map(n=>n+':'+val(D,n)).join(','):'')
   }catch(e){LOG[id]='ERR not saved '+R.join(' ')+' '+e}finally{f.remove()}};
-window.run=async ids=>{for(const id of ids)await one(id);window.FIN=true};
+window.run=async ids=>{for(let k=0;k<3;k++)for(const id of ids){const m=/after: main \d+ vars (\d+)\/(\d+)$/.exec(LOG[id]||'');if(!m||m[1]!==m[2])await one(id)}window.FIN=true};
