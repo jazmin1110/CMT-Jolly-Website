@@ -76,6 +76,11 @@ const SITE_CONTENT = {
       // back_<colour>.webp, colour names written like "turtle-dove"). Leave ""
       // to use the drawing instead.
       photos: "assets/tee",
+      // Where the photo's sizes sit, so the inch readout matches size M
+      // (21 in wide, 27 in long): body 234 units across, 304 units from the
+      // shoulder top (HPS) to the hem. The side view photo is drawn bigger
+      // (376 units for the same length).
+      scale: { hps: 28, downUnits: 304, acrossUnits: 234, sideDownUnits: 376 },
       // Which sides can be decorated: "side" adds the Side step (left sleeve)
       // and a side view (side_<colour>.webp photos)
       views: ["front", "back", "side"],
@@ -121,9 +126,9 @@ const SITE_CONTENT = {
       photos: "assets/oversized",
       views: ["front", "back"],
       // Where the photo's sizes sit, so the inch readout matches size M
-      // (22 in wide, 28 in long): body 234 units across, 319 units from the
+      // (22 in wide, 28 in long): body 250 units across, 319 units from the
       // shoulder top (HPS) to the hem
-      scale: { hps: 28, downUnits: 319, acrossUnits: 234 },
+      scale: { hps: 28, downUnits: 319, acrossUnits: 250 },
       gsm: 220,
       fabric: "100% pure cotton, single jersey, oversized fit",
       features: [
