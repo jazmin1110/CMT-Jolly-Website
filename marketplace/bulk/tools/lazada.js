@@ -37,7 +37,8 @@ const wake=async f=>{let last;while(f.isConnected){const X=f.contentWindow;if(X&
 const sig=async src=>{const m=await createImageBitmap(await (await fetch(src)).blob()),c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d');x.drawImage(m,0,0,48,48);return x.getImageData(0,0,48,48).data};
 const dif=(a,b)=>{let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length};
 const same=async(el,fo,n)=>{const p=comp(el);if(!p||!p.src)return false;return dif(await sig(p.src),await sig(B+SHOP+'/'+fo+'/'+n))<1.2};
-const audit=async(D,fo)=>{const m=[...D.querySelector('.gc-image-upload').querySelectorAll('.gc-image-item')],ms=mains(fo),vars=[];let main=m.length!==ms.length;for(let i=0;i<ms.length&&!main;i++)main=!await same(m[i],fo,ms[i]);
+const audit=async(D,fo)=>{await until(()=>vrows(D).length&&vrows(D).every(x=>vn(x[1])>0),20000);await W(500);   // colour photos arrive late
+  const m=[...D.querySelector('.gc-image-upload').querySelectorAll('.gc-image-item')],ms=mains(fo),vars=[];let main=m.length!==ms.length;for(let i=0;i<ms.length&&!main;i++)main=!await same(m[i],fo,ms[i]);
   for(const[l,u]of vrows(D)){const v=[...u.querySelectorAll('.custom-sale-prop-image-item')];if(v.length!==1||!await same(v[0],fo,colfile(l)))vars.push(l)}return{main,vars,n:vrows(D).length}};
 const good=(D,w)=>Object.keys(w).filter(n=>val(D,n).toLowerCase()!==w[n].toLowerCase()&&(prev(D,n)||'').toLowerCase()!==w[n].toLowerCase());
 const state=async(D,fo,w)=>{const a=await audit(D,fo),o=good(D,w),s=stk(D),[x,y]=s.split('/');return{a,ok:!a.main&&!a.vars.length&&!o.length&&x===y,txt:'stock '+s+' main '+(a.main?'WRONG':'ok')+' vars '+(a.n-a.vars.length)+'/'+a.n+(o.length?' SPECS '+o.map(n=>n+':'+val(D,n)).join(','):'')}};
