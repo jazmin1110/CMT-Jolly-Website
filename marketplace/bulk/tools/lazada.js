@@ -56,7 +56,9 @@ window.one=async(id,fix=true)=>{let f=frame(id);const R=[];
     if(bad.length||a!==b){LOG[id]='SKIP not saved '+R.join(' ')+' '+bad.map(n=>n+':'+val(D,n)).join(',');return}
     D.defaultView.__old=1;[...D.querySelectorAll('button')].find(x=>x.textContent.trim()==='Save Draft').click();
     // Lazada sometimes reloads the form after a save and sometimes only shows a message
-    const re=await until(()=>!f.contentWindow.__old||/Save Success/i.test([...D.querySelectorAll('.next-message')].map(x=>x.innerText).join()),60000);await W(1500);f.remove();f=frame(id);
+    const re=await until(()=>!f.contentWindow.__old||/Save Success/i.test([...D.querySelectorAll('.next-message')].map(x=>x.innerText).join()),60000);
+    // Reopening the draft right after a save brings the old colour photos back, so give Lazada time to store it first
+    await W(20000);f.remove();await W(5000);f=frame(id);
     if(!await ready(f)){LOG[id]='CHECK '+R.join(' ')+' saved '+re;return}
     s=await state(f.contentDocument,fo,w);LOG[id]=(s.ok?'OK ':'BAD ')+fo+' '+s.txt+' (fixed)'
   }catch(e){LOG[id]='ERR not saved '+R.join(' ')+' '+e}finally{f.remove()}};
