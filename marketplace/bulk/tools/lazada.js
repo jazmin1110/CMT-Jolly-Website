@@ -17,9 +17,10 @@ const vn=u=>u.querySelectorAll('.custom-sale-prop-image-item').length;
 window.LOG={};window.FIN=false;
 const photos=async(f,fo,R)=>{const D=f.contentDocument,X=f.contentWindow;hook(X);
   const g=()=>D.querySelector('.gc-image-upload'),n=()=>g().querySelectorAll('.gc-image-item').length,files=[];for(const m of mains(fo))files.push(await gf(fo,m));
-  // add the new ones first, then remove the old ones from the front
-  const old=n();for(let j=0;j<files.length;j++){X.QF=files[j];g().querySelector('.pb-upload-card').click();if(!await until(()=>n()===old+j+1,25000))throw 'main '+j;await until(()=>!g().querySelector('.next-loading,.uploading'),8000);await W(900)}
-  for(let j=0;j<old;j++){g().querySelector('.image-item-actions').querySelectorAll('button')[1].click();if(!await until(()=>n()===old+files.length-j-1,5000))throw 'del main '+j;await W(250)}
+  // Lazada allows 8 photos: keep one old photo, add the new ones, then remove the old one
+  const rm=async()=>{const c=n();g().querySelector('.image-item-actions').querySelectorAll('button')[1].click();if(!await until(()=>n()===c-1,5000))throw 'del main';await W(250)};
+  while(n()>1)await rm();const old=n();for(let j=0;j<files.length;j++){X.QF=files[j];g().querySelector('.pb-upload-card').click();if(!await until(()=>n()===old+j+1,25000))throw 'main '+j;await until(()=>!g().querySelector('.next-loading,.uploading'),8000);await W(900)}
+  if(old)await rm();
   let ok=0;for(const[l]of vrows(D)){if(!/ Classic$/.test(l))continue;const u=()=>vrows(D).find(x=>x[0]===l)[1];const file=await gf(fo,colfile(l)),o=vn(u());X.QF=file;[...u().querySelectorAll('button')].find(b=>b.textContent.trim()==='Upload').click();
     if(!await until(()=>vn(u())===o+1,25000))throw 'var '+l;await W(900);
     for(let k=0;k<o;k++){const im=u().querySelector('.custom-sale-prop-image-item');D.querySelectorAll('.next-overlay-wrapper .image-actions').forEach(a=>a.closest('.next-overlay-wrapper').setAttribute('data-old','1'));
