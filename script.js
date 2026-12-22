@@ -37,6 +37,9 @@
   // e.g. "Cream (Turtle Dove)". c.name stays the internal key.
   const cname = c => (c && c.plain ? `${c.plain} (${c.name})` : (c ? c.name : ''));
   // Same, for HTML: the Jolly name in brackets is smaller and lighter.
+  // Line-up swatch label, same as the colour tiles: everyday name, Jolly name
+  // small underneath (White and Black repeat theirs).
+  const swatchHTML = c => (c ? `${esc(c.plain || c.name)}<small class="jname-under">${esc(c.name)}</small>` : '');
   const cnameHTML = c => (c && c.plain ? `${esc(c.plain)} <small class="jname">(${esc(c.name)})</small>` : esc(c ? c.name : ''));
   function colorsFor(p) {
     if (!p || !p.colors || !p.colors.length) return C.colors;
@@ -1933,7 +1936,7 @@
       const sizes = prod.sizes.length > 1 ? `Sizes ${prod.sizes[0].size} to ${prod.sizes[prod.sizes.length - 1].size}` : prod.sizes[0].size;
       $('#lineup-desc').textContent = `${prod.fabric.charAt(0).toUpperCase() + prod.fabric.slice(1)}. ${sizes}, ${lowest(prod) == null ? 'price on request' : `from ${peso(lowest(prod))} a piece`}.`;
       $('#lineup-features').innerHTML = prod.features.map(f => `<li>${esc(f)}</li>`).join('');
-      $('#swatch-name').innerHTML = cnameHTML(color);
+      $('#swatch-name').innerHTML = swatchHTML(color);
       if (C.colorNote) $('#swatch-note').textContent = C.colorNote;
       $('#lineup-spec').hidden = !prod.photo;
       if (prod.photo) $('#lineup-spec').setAttribute('href', prod.photo);
@@ -1943,8 +1946,8 @@
       ).join('');
       $('#swatches').querySelectorAll('[role=radio]').forEach(r => {
         r.addEventListener('click', () => { color = findColor(r.dataset.name); draw(); });
-        r.addEventListener('mouseenter', () => { $('#swatch-name').innerHTML = cnameHTML(findColor(r.dataset.name)); });
-        r.addEventListener('mouseleave', () => { $('#swatch-name').innerHTML = cnameHTML(color); });
+        r.addEventListener('mouseenter', () => { $('#swatch-name').innerHTML = swatchHTML(findColor(r.dataset.name)); });
+        r.addEventListener('mouseleave', () => { $('#swatch-name').innerHTML = swatchHTML(color); });
       });
     };
     tabs.innerHTML = products.map(p => `<button type="button" role="tab" data-id="${p.id}">${esc(p.shortName || p.name)}</button>`).join('');

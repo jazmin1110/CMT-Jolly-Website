@@ -853,3 +853,4 @@ main > section.why > * { margin: 0; max-width: none; }
 
 /* Jolly colour name in brackets, e.g. Cream (Turtle Dove): smaller and lighter */
 .jname { font-size: .8em; font-weight: 500; opacity: .7; }
+.jname-under { display: block; font-size: .8125rem; font-weight: 500; color: var(--muted); }
