@@ -27,7 +27,10 @@ const photos=async(f,fo,R,need)=>{const D=f.contentDocument,X=f.contentWindow;ho
   const rm=async i=>{const c=n();drop(mi()[i<0?n()-1:i]);if(!await until(()=>n()===c-1,8000))throw 'del main';await W(300)};
   if(need.main){while(n()>1)await rm(-1);const old=n();for(let j=0;j<files.length;j++){if(!await until(()=>g().querySelector('.pb-upload-card'),10000))throw 'no card '+j;X.QF=files[j];g().querySelector('.pb-upload-card').click();if(!await until(()=>n()===old+j+1&&mi().every(up),90000))throw 'main '+j;await W(500)}
   if(old)await rm(0)}
-  let ok=0;for(const[l]of vrows(D)){if(!need.vars.includes(l))continue;const u=()=>vrows(D).find(x=>x[0]===l)[1],vi=()=>[...u().querySelectorAll('.custom-sale-prop-image-item')];const file=await gf(fo,colfile(l),X),o=vn(u());let b;if(!await until(()=>b=[...u().querySelectorAll('button')].find(b=>b.textContent.trim()==='Upload'),8000))throw 'no upload '+l;X.QF=file;b.click();
+  let ok=0;for(const[l]of vrows(D)){if(!need.vars.includes(l))continue;const u=()=>vrows(D).find(x=>x[0]===l)[1],vi=()=>[...u().querySelectorAll('.custom-sale-prop-image-item')];// The new photo is already there next to the old one: only remove the old one (Lazada refuses the same photo twice).
+    let hit=-1;for(let i=0;i<vi().length;i++)if(await same(vi()[i],fo,colfile(l)))hit=i;
+    if(hit>=0){for(let i=vi().length-1;i>=0;i--)if(i!==hit){const c=vn(u());drop(vi()[i]);if(!await until(()=>vn(u())===c-1,8000))throw 'delvar '+l;await W(300)}ok++;continue}
+    const file=await gf(fo,colfile(l),X),o=vn(u());let b;if(!await until(()=>b=[...u().querySelectorAll('button')].find(b=>b.textContent.trim()==='Upload'),8000))throw 'no upload '+l;X.QF=file;b.click();
     if(!await until(()=>vn(u())===o+1&&vi().every(up),90000))throw 'var '+l;await W(400);
     for(let k=0;k<o;k++){drop(vi()[0]);if(!await until(()=>vn(u())===o-k,8000))throw 'delvar '+l;await W(300)}ok++}
   R.push('main '+n()+' vars '+ok)};
