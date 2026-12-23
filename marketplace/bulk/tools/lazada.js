@@ -49,12 +49,14 @@ window.one=async(id,fix=true)=>{let f=frame(id);const R=[];
     let s=await state(D,fo,w);if(s.ok||!fix){LOG[id]=(s.ok?'OK ':'BAD ')+fo+' '+s.txt;return}
     R.push('('+s.txt+')');
     // Specs first: changing one makes Lazada refresh the form, which puts the old photos back. Then the photos, checked in the form before saving.
-    for(let k=0;k<4;k++)for(const n in w)await pick(f,n,w[n]);await W(6000);
+    // Changing a spec can also cut the link between the colour photos and the size rows. So a draft with wrong colour photos gets only those
+    // in this save, and its specs + product photos in the next round.
+    const vo=s.a.vars.length>0;if(!vo){for(let k=0;k<4;k++)for(const n in w)await pick(f,n,w[n]);await W(6000)}
     // Lazada copies each new colour photo to its size rows slowly: saving before that is done stores the old photo, so wait 35 s after the swap.
-    let a1=await audit(D,fo);for(let k=0;k<3&&(a1.main||a1.vars.length);k++){await photos(f,fo,R,a1);await W(35000);a1=await audit(D,fo)}
+    let a1=await audit(D,fo);if(vo)a1.main=false;for(let k=0;k<3&&(a1.main||a1.vars.length);k++){await photos(f,fo,R,a1);await W(35000);a1=await audit(D,fo);if(vo)a1.main=false}
     if(a1.main||a1.vars.length){LOG[id]='SKIP not saved '+R.join(' ')+' photos '+a1.main+' '+a1.vars.length;return}
     const bad=Object.keys(w).filter(n=>val(D,n).toLowerCase()!==w[n].toLowerCase()),[a,b]=stk(D).split('/');
-    if(bad.length||a!==b){LOG[id]='SKIP not saved '+R.join(' ')+' '+bad.map(n=>n+':'+val(D,n)).join(',');return}
+    if((bad.length&&!vo)||a!==b){LOG[id]='SKIP not saved '+R.join(' ')+' '+bad.map(n=>n+':'+val(D,n)).join(',');return}
     // Save, then look at what was really sent: every new colour photo must be in it as often as the draft has rows for that colour.
     // If Lazada had not copied a photo to the size rows yet, wait and save again from the same form.
     const X=f.contentWindow;if(!X.__spy){X.__spy=1;const o=X.XMLHttpRequest.prototype.open,sd=X.XMLHttpRequest.prototype.send;
