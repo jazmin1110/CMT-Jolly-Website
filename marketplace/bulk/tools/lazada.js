@@ -55,9 +55,15 @@ window.one=async(id,fix=true)=>{let f=frame(id);const R=[];
     if(a1.main||a1.vars.length){LOG[id]='SKIP not saved '+R.join(' ')+' photos '+a1.main+' '+a1.vars.length;return}
     const bad=Object.keys(w).filter(n=>val(D,n).toLowerCase()!==w[n].toLowerCase()),[a,b]=stk(D).split('/');
     if(bad.length||a!==b){LOG[id]='SKIP not saved '+R.join(' ')+' '+bad.map(n=>n+':'+val(D,n)).join(',');return}
-    D.defaultView.__old=1;[...D.querySelectorAll('button')].find(x=>x.textContent.trim()==='Save Draft').click();
-    // Lazada sometimes reloads the form after a save and sometimes only shows a message
-    const re=await until(()=>!f.contentWindow.__old||/Save Success/i.test([...D.querySelectorAll('.next-message')].map(x=>x.innerText).join()),60000);
+    // Save, then look at what was really sent: every new colour photo must be in it as often as the draft has rows for that colour.
+    // If Lazada had not copied a photo to the size rows yet, wait and save again from the same form.
+    const X=f.contentWindow;if(!X.__spy){X.__spy=1;const o=X.XMLHttpRequest.prototype.open,sd=X.XMLHttpRequest.prototype.send;
+      X.XMLHttpRequest.prototype.open=function(m,u){this.__u=String(u);return o.apply(this,arguments)};
+      X.XMLHttpRequest.prototype.send=function(b){if(/draft\.submit/.test(this.__u)){X.__sent=decodeURIComponent(String(b||''));this.addEventListener('load',()=>{X.__res=String(this.responseText)})}return sd.apply(this,arguments)}}
+    const keys=()=>vrows(D).map(([l,u])=>comp(u.querySelector('.custom-sale-prop-image-item')).src.split('/').pop().split('.')[0].slice(0,24));
+    let cnt=[],re=false;for(let k=0;k<6;k++){X.__sent=X.__res='';[...D.querySelectorAll('button')].find(x=>x.textContent.trim()==='Save Draft').click();
+      re=await until(()=>X.__res,60000);cnt=keys().map(h=>X.__sent.split(h).length-1);if(re&&Math.min(...cnt)>1)break;await W(20000)}
+    R.push('sent '+cnt.join());window.SENT=window.SENT||{};SENT[id]=cnt.join();
     await W(5000);f.remove();f=frame(id);
     if(!await ready(f)){LOG[id]='CHECK '+R.join(' ')+' saved '+re;return}
     s=await state(f.contentDocument,fo,w);LOG[id]=(s.ok?'OK ':'BAD ')+fo+' '+s.txt+' (fixed)'
